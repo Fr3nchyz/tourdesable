@@ -1,0 +1,14 @@
+{
+  "name": "trez-hir-family",
+  "private": true,
+  "scripts": {
+    "build": "node build.cjs",
+    "test": "node --test *.test.mjs",
+    "check:browser": "npm run build && node smoke.cjs && node simulate.cjs"
+  },
+  "devDependencies": {
+    "esbuild": "0.25.12",
+    "three": "0.184.0",
+    "playwright": "1.64.0"
+  }
+}

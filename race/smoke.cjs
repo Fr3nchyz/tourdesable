@@ -1,0 +1,25 @@
+require('node:fs').mkdirSync('captures',{recursive:true})
+const {chromium}=require('playwright')
+;(async()=>{
+const b=await chromium.launch({executablePath:process.env.CHROME_PATH||(process.platform==='darwin'?'/Applications/Google Chrome.app/Contents/MacOS/Google Chrome':undefined),args:['--enable-unsafe-swiftshader']})
+try{
+ const page=await b.newPage({viewport:{width:1050,height:620}})
+ page.setDefaultTimeout(24000)
+ page.on('pageerror',e=>{throw e});page.on('console',m=>{if(m.type()==='error')console.log(m.text().slice(-300))})
+ await page.goto('file://'+process.cwd()+'/Trez-Hir-Family.html')
+ await page.locator('#start').waitFor();await page.waitForTimeout(900)
+ const shot=name=>page.screenshot({path:'captures/'+name+'.png'})
+ await shot('family');await page.locator('#count').selectOption('6')
+ await page.setViewportSize({width:390,height:750});await shot('lobby6')
+ await page.locator('#count').selectOption('2')
+ await page.locator('input').first().fill('Amaury');await page.locator('input').last().fill('Frank')
+ await page.setViewportSize({width:1050,height:620})
+ await page.click('#start');await page.waitForTimeout(600);await shot('start')
+ async function flick(dx,dy){await page.locator("#ring").waitFor();await page.waitForTimeout(350)
+ await page.evaluate(([dx,dy])=>{const c=document.querySelector('canvas'),r=document.querySelector('#ring').getBoundingClientRect();let t=performance.now();c.setPointerCapture=()=>{};for(let [type,f] of [['pointerdown',0],['pointermove',.5],['pointerup',1]]){let e=new PointerEvent(type,{pointerId:1,clientX:r.x+r.width/2+dx*f,clientY:r.y+r.height/2+dy*f});Object.defineProperty(e,'timeStamp',{value:t+f*85});c.dispatchEvent(e)}},[dx,dy])
+ await page.locator('#panel').waitFor();console.log(await page.locator('#panel').innerText())
+ }
+ await flick(-7,-84);await shot('handoff');await page.click('#next')
+ await flick(160,0);await page.click('#edge');await page.click('#next');await shot('second')
+}finally{await b.close()}
+})()

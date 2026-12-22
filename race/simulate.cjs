@@ -1,0 +1,45 @@
+require('node:fs').mkdirSync('captures',{recursive:true})
+const es=require('esbuild'),fs=require('fs'),{chromium}=require('playwright')
+const harness=`
+window.atStage=d=>{countPlayers=2;start();race.players[0].s=d;race.players[0].x=center(d);begin()}
+window.simulate=n=>{
+ countPlayers=n;start()
+ let injuries=0,steps=0
+ const seen=new Set()
+ while(!race.ended&&steps++<220){
+   const name=section(s)
+   if(!seen.has(name)){seen.add(name);console.log(name,Math.round(s))}
+   const aim=center(s+5)-x+Math.sin(steps*2.3)*.61
+   const angle=Math.atan2(aim,5)
+   vx=6.15*Math.sin(angle);vs=6.15*Math.cos(angle);runTime=0;grooves.launch();rolling=true
+   for(let i=0;i<1550&&rolling;i++)physics(1/150)
+   if(rolling)throw Error('stuck')
+   if(document.querySelector('#edge')){injuries++;document.querySelector('#edge').click()}
+   if(!race.ended)document.querySelector('#next').click()
+ }
+ if(!race.ended)throw Error('incomplete '+JSON.stringify(race))
+ const summary={n,steps,injuries,round:race.round,results:ranks(race).map(p=>p.s)}
+ if(!document.querySelector('#again'))throw Error('missing podium')
+ return summary
+}
+`
+const js=es.buildSync({stdin:{contents:fs.readFileSync('scene.js','utf8')+harness,resolveDir:process.cwd()},bundle:true,write:false,loader:{'.png':'dataurl'}}).outputFiles[0].text
+;(async()=>{
+ const b=await chromium.launch({executablePath:process.env.CHROME_PATH||(process.platform==='darwin'?'/Applications/Google Chrome.app/Contents/MacOS/Google Chrome':undefined),args:['--enable-unsafe-swiftshader']})
+ try{
+ const page=await b.newPage({viewport:{width:1050,height:620}})
+ page.on('pageerror',e=>{throw e});page.on('console',m=>{if(m.type()==='log')console.log(m.text())})
+ await page.setContent(fs.readFileSync('template.html','utf8'))
+ await page.addScriptTag({content:js})
+ for(const d of [25,39,49,74]){
+  await page.evaluate(d=>window.atStage(d),d)
+  await page.waitForTimeout(400)
+  await page.screenshot({path:'captures/stage'+d+'.png'})
+ }
+ for(const n of [2,4,6]){
+ console.log(await page.evaluate(n=>window.simulate(n),n))
+ await page.waitForTimeout(600);await page.screenshot({path:'captures/podium'+n+'.png'})
+ await page.click('#again');await page.locator('#ring').waitFor()
+ }
+ }finally{await b.close()}
+})()

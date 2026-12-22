@@ -13,6 +13,7 @@ window.simulate=n=>{
    const angle=Math.atan2(aim,5)
    vx=6.15*Math.sin(angle);vs=6.15*Math.cos(angle);runTime=0;grooves.launch();rolling=true
    for(let i=0;i<2500&&rolling;i++)physics(1/150)
+   if(placing)placementFrame(placing.time+810)
    if(rolling)throw Error('stuck')
    if(document.querySelector('#edge')){injuries++;document.querySelector('#edge').click()}
    if(n>1&&!race.ended)document.querySelector('#next').click()
@@ -38,7 +39,8 @@ const js=es.buildSync({stdin:{contents:fs.readFileSync('scene.js','utf8')+harnes
  }
  for(const n of [1,2,4,6]){
  console.log(await page.evaluate(n=>window.simulate(n),n))
- await page.waitForTimeout(600);await page.screenshot({path:'captures/podium'+n+'.png'})
+ await page.waitForTimeout(1450);await page.screenshot({path:'captures/podium'+n+'.png'})
+ if(n===6){await page.setViewportSize({width:390,height:760});await page.waitForTimeout(550);await page.screenshot({path:'captures/prize-phone.png'})}
  await page.click('#again');await page.locator('#ring').waitFor()
  }
  }finally{await b.close()}

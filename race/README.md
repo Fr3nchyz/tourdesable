@@ -13,3 +13,11 @@ Riders hold their marks after collisions. A marble leaves a shallow trail that i
 Run npm install and npm run build from this directory with Node 22 or later. Run npm test for the rules and groove checks. For npm run check:browser use Chrome on macOS or set CHROME_PATH to your local Chromium executable. The browser checks capture the lobby, handoff, course and podium under captures/. Simulated racers use fixed aim and speed variation to exercise the live scene physics without waiting in real time.
 
 Distances are game units labelled in centimetres. The rendering uses an AI-generated coastal backdrop and sand texture, procedural geometry and Three.js (see THREE-LICENSE.txt). There is no online account, network play or saved race. Physical phone/tablet performance and real family round duration still need playtesting.
+
+## Sound and presentation
+
+Start race unlocks Web Audio. Sound on/off controls the local mix, including surf, wind, gull calls, rolling grains, impacts and the finish melody. The game synthesizes these sounds without network requests. The flyover can be skipped. Reduced motion skips the introduction and placement animation. Rematches go straight to the grid.
+
+The high right bank is closed. The lower left bank can be cleared by hitting it directly with enough speed. Collision forces use smooth terrain under the visual sand texture.
+
+Run node audio-check.cjs after dependency installation to check the synthesized signals in an offline Chrome audio context. These level checks cannot determine perceived realism or device speaker balance.

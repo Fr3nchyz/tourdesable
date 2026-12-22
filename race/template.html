@@ -9,7 +9,14 @@ header,footer{position:fixed;z-index:2;left:0;right:0;display:flex;align-items:c
 #progress{height:4px;background:#fff5;width:min(40vw,320px);border-radius:4px}#fill{height:100%;background:#ffdf82}
 #podium{display:flex;align-items:end;justify-content:center;gap:4px;margin-top:18px}#podium div{width:32%;text-align:center;overflow-wrap:anywhere;font-weight:700}#podium strong{display:block;margin-top:6px;background:var(--kit);color:white;border-radius:8px 8px 0 0;font:italic bold 30px Georgia;text-shadow:0 1px 3px #0008}
 @media(max-width:800px){footer{flex-direction:column;font-size:12px;padding:9px 3px}nav{gap:3px;justify-content:center}h2{font-size:19px}button,output{font-size:11px;padding:9px 7px}header{padding:10px}small{letter-spacing:1px}#panel{padding:20px}#tip{text-align:center}#msg{width:max-content}#panel button{font-size:14px}}
-</style>
+#sound,#skip{position:fixed;z-index:6;right:2vw;top:70px;background:#133736de;color:white;font-size:12px;padding:9px 12px}
+#skip{top:auto;bottom:5vh}
+#sound[aria-pressed=false]{background:#463b33}
+#panel.finish{width:min(340px,36vw);padding:20px}
+#panel.finish h1{font-size:30px;overflow-wrap:anywhere}
+@media(max-width:760px){#panel.finish{width:92vw;top:auto;bottom:1vh;transform:none;max-height:44dvh;padding:14px}#panel.finish h1{font-size:23px}#sound{top:57px}body:has(#panel:not([hidden]):not(.finish)) #sound{top:3px;right:4px;padding:5px 9px}}
+@media(max-width:760px){#panel.finish{max-height:53dvh}#panel.finish .row{margin:4px 0;font-size:13px}#panel.finish .bar{height:2px;margin:0 0 4px}#panel.finish button{padding:8px 11px;width:auto;margin-right:5px}}
+</style><button id="sound" aria-pressed="true">Sound on</button><button id="skip" hidden>Skip flyover →</button>
 <div id="ring"></div><header hidden><div><small id="stage"></small><h2 id="rider"></h2><div id="progress"><div id="fill"></div></div></div><output>Loading…</output></header>
 <div id="msg"></div><footer hidden><span id="tip"></span><nav><button id="flick">Flick</button><button id="orbit">Camera</button><button id="view">Overhead</button><button id="quality">High FX</button><button id="reset">Race menu</button></nav></footer>
 <section id="panel" aria-live="polite"></section>

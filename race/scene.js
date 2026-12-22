@@ -1,4 +1,5 @@
-import {bankContact,roll} from './sand.mjs'
+import {coast} from './coast.mjs'
+import {bankContact,roll,bankHeight} from './sand.mjs'
 import {center,width,rise,FINISH,createRace,advance,settle,ranks,score,section,sections} from './race.mjs'
 import {grooveSteering} from './grooves.mjs'
 import * as T from 'three'
@@ -9,6 +10,9 @@ import sandUrl from './sand.png'
 const $=s=>document.querySelector(s), V=T.Vector3,pi=Math.PI,{sin,cos,abs,sqrt,hypot}=Math
 const clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),smooth=x=>clamp(x)**2*(3-2*clamp(x))
 let seed=20;const rnd=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
+const audio=coast($('#sound'))
+const lowMotion=matchMedia('(prefers-reduced-motion: reduce)').matches
+let fly=null,placing=null,ceremony=null,commentUntil=0
 const scene=new T.Scene(),cam=new T.PerspectiveCamera(43,1,.034,180)
 let lite=matchMedia('(pointer:coarse)').matches
 const ren=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'})
@@ -123,6 +127,7 @@ for(const k of [-1,1]){
  mesh(new T.CircleGeometry(.222,3,pi/2),i%2?cream:black,...f(t),trim).rotation.z=pi
  }
 }
+const crowd=[]
 const decorations=new T.Group();scene.add(decorations)
 function sign(text,x,y,z,w){
  const art=document.createElement('canvas');art.width=768;art.height=150
@@ -156,9 +161,13 @@ for(let k of [-1,1]){
  for(let j=0;j<9;j++){
   const d=73+j,x=center(d)+k*(width(d)+1.1),y=height(x,d)
   const shirt=[gold,cream,red,black][j%4]
-  egg(shirt,x,y+.31,-d,.15,.28,.14,decorations);egg(skin,x,y+.63,-d,.12,.14,.12,decorations)
-  egg(shirt,x,y+.72,-d,.14,.075,.14,decorations)
-  rod(shirt,[x,y+.4,-d],[x-k*.23,y+.62,-d+.16],.046,decorations)
+  const fan=new T.Group();scene.add(fan);fan.position.set(x,y,-d)
+  egg(shirt,0,.31,0,.15,.28,.14,fan);egg(skin,0,.63,0,.12,.14,.12,fan)
+  egg(shirt,0,.72,0,.14,.075,.14,fan)
+  const arm=new T.Group();fan.add(arm);arm.position.set(0,.4,0)
+  rod(shirt,[0,0,0],[-k*.23,.22,.16],.046,arm)
+  egg(skin,-k*.23,.22,.16,.054,.054,.054,arm)
+  crowd.push({fan,arm,y,k,d})
  }
 }
 sign('ARRIVÉE   •   TREZ-HIR',0,3.82,-80,7.2)
@@ -330,11 +339,12 @@ canvas.onpointerup=e=>{
  if(len<6||speed<.6){msg.textContent='Try a quicker flick';return}
  const right=new V().setFromMatrixColumn(cam.matrixWorld,0)
  vx=(dx*right.x+dy*right.z)*speed/len;vs=(dy*right.x-dx*right.z)*speed/len
- runTime=0;grooves.launch();crossed=false;rolling=true;autoFollow=true;view.textContent=over?'Marble view':'Overhead';shots++
+ audio.impact("flick",.4+speed/14);runTime=0;grooves.launch();crossed=false;rolling=true;autoFollow=true;view.textContent=over?'Marble view':'Overhead';shots++
 }
+const rollingSurface=(x,s)=>rise(s)+bankHeight(x,s)
 function physics(dt){
  const speed=hypot(vx,vs)
- const motion=roll(x,s,vx,vs,height,dt)
+ const motion=roll(x,s,vx,vs,rollingSurface,dt)
  vx=motion.vx;vs=motion.vs
  const turn=grooves.angle(x,s,vx,vs,dt)
  const lateral=vx*cos(turn)+vs*sin(turn)
@@ -345,7 +355,10 @@ function physics(dt){
  for(const r of riders){
   if(!r.p.visible)continue
   let a=x-r.x,b=s-r.s,d=hypot(a,b)||.001
-  if(d<.625){a/=d;b/=d;x=r.x+a*.625;s=r.s+b*.625;let impulse=1.43*Math.min(0,vx*a+vs*b);vx-=impulse*a;vs-=impulse*b;r.hit=.32}
+  if(d<.625){a/=d;b/=d;x=r.x+a*.625;s=r.s+b*.625;let impulse=1.43*Math.min(0,vx*a+vs*b);vx-=impulse*a;vs-=impulse*b;if(impulse>.22){
+   audio.impact("rider",impulse/6)
+   if(impulse>1.7){msg.textContent="Oh là là ! Ça frotte dans le peloton !";commentUntil=performance.now()+1350}
+  }r.hit=.32}
  }
  // Crossing secures the finish even if a parked rider deflects the marble back.
  if(s>=FINISH)crossed=true
@@ -353,7 +366,7 @@ function physics(dt){
  if(bouncedBack)s=FINISH
  runTime+=dt
  const contact=bankContact(x,s,vx,vs)
- if(contact&&!contact.outside){x=contact.x;vx=contact.vx;vs=contact.vs}
+ if(contact&&!contact.outside){if(contact.impact>.42)audio.impact("bank",contact.impact/5);x=contact.x;vx=contact.vx;vs=contact.vs}
  const outside=contact?.outside||s< -1.5
  if(s>11.85&&s<14.12&&abs(x-X)>1.09){
   if(s-vs*dt<=11.85){s=11.84;vs=-abs(vs)*.34}
@@ -362,18 +375,29 @@ function physics(dt){
  if(outside||bouncedBack||motion.rest||runTime>16){
   rolling=false;vx=vs=0
   if(outside&&!crossed)penalty()
-  else complete('land')
+  else land()
  }
 }
 let prev=performance.now(),fpsTime=prev,count=0,elapsed=0
 function loop(now){
+ if(commentUntil&&now>commentUntil){if(msg.textContent.startsWith("Oh là là"))msg.textContent="";commentUntil=0}
  const dt=Math.min(.08,(now-prev)/1000);prev=now;elapsed+=dt
  while(elapsed>1/150){if(rolling)physics(1/150);elapsed-=1/150}
  for(const r of riders){r.hit=Math.max(0,(r.hit||0)-dt);r.p.rotation.z=.4*sin(r.hit/.32*pi)}
  const a=flag.geometry.attributes.position
  for(let i=0;i<a.count;i++)a.setZ(i,.16*sin(a.getX(i)*6-now*.005)*(a.getX(i)+.81))
  a.needsUpdate=true
- spray(dt);updateBall();if(autoFollow&&!drag)frame(false,1-Math.exp(-6*dt))
+ spray(dt);updateBall()
+ audio.update(rolling?hypot(vx,vs):0)
+ if(fly)flyFrame(now)
+ else if(ceremony)prizeFrame(now)
+ else if(autoFollow&&!drag)frame(false,1-Math.exp(-6*dt))
+ if(placing)placementFrame(now)
+ for(const {fan,arm,y,k,d} of crowd){
+  const cheer=!lowMotion&&s>67&&abs(s-d)<12
+  fan.position.y=y+(cheer?.12*Math.max(0,sin(now*.009+d*2+k)):0)
+  arm.rotation.z=cheer?k*(.56*sin(now*.013+d)-.32):0
+ }
  sun.position.set(x-12,10+rise(s),-s-12);sun.target.position.set(x,rise(s),-s-5)
  castle.visible=trim.visible=!(s>11.2&&cam.position.z>-14.3&&cam.position.y<Y+6)
  beach.visible=cam.position.y>6;beach.position.z=-s;bg.position.copy(cam.position)
@@ -401,6 +425,7 @@ function play(){
  mode(false);autoFollow=true;over=false;view.textContent='Overhead';frame(true);cue()
 }
 function lobby(){
+ clearPrize()
  race=null;x=s=0;over=false;autoFollow=true;frame(true)
  riders.forEach((r,i)=>{r.p.visible=i<2;r.s=i?7.6:2.55;r.x=center(r.s)-.5;r.p.position.set(r.x,height(r.x,r.s),-r.s)})
  marble.visible=shade.visible=true;spots.forEach(o=>o.visible=true)
@@ -413,11 +438,12 @@ function lobby(){
   const k=Number(el.value),other=roster.find(p=>p.kit===k)
   other.kit=roster[i].kit;roster[i].kit=k;lobby()
  })
- $('#start').onclick=start
+ $('#start').onclick=()=>{audio.start();start(!lowMotion)}
 }
-function start(){
+function start(intro=false){
+ clearPrize()
  race=createRace(roster.slice(0,countPlayers).map(p=>({...p,name:p.name.trim()||kits[p.kit][0]})))
- rake();grainsFlying=[];won=false;rolling=false;vx=vs=0;begin()
+ rake();grainsFlying=[];won=false;rolling=false;vx=vs=0;if(intro===true)flyover();else begin()
 }
 function place(current){
  for(const r of riders)r.p.visible=false
@@ -450,6 +476,7 @@ function complete(choice){
  const p=active()
  settle(race,x,s,choice);x=p.x;s=p.s;place(null)
  const skipped=advance(race)
+ if(race.ended)prize()
  if(countPlayers===1){
   if(!race.ended){
    begin()
@@ -466,11 +493,7 @@ function complete(choice){
  if(race.ended){
   won=true
   const list=ranks(race),leaders=list.filter(q=>score(q)===score(list[0]))
-  const podium=[1,0,2].filter(i=>list[i]).map(i=>{
-   const q=list[i],rank=list.findIndex(a=>score(a)===score(q))+1
-   return '<div style="--kit:'+kits[q.kit][1]+'">'+esc(q.name)+'<strong style="height:'+(105-rank*20)+'px">'+rank+'</strong></div>'
-  }).join('')
-  show('<small>Trez-Hir · '+race.round+' rounds</small><h1>'+(leaders.length>1?'Joint victory!':esc(list[0].name)+' wins!')+'</h1><div id="podium">'+podium+'</div>'+note+board()+'<button class="primary" id="again">Rematch</button><button id="change">Change riders</button>')
+  show('<small>Trez-Hir · '+race.round+' rounds</small><h1>'+(leaders.length>1?'Joint victory!':esc(list[0].name)+' wins!')+'</h1>'+note+board()+'<button class="primary" id="again">Rematch</button><button id="change">Change riders</button>')
   $('#again').onclick=()=>{const p=roster.shift();roster.splice(countPlayers-1,0,p);start()}
   $('#change').onclick=lobby
   return
@@ -479,8 +502,93 @@ function complete(choice){
  $('#next').onclick=begin
 }
 $('#reset').onclick=()=>{
- if(rolling)return
+ if(rolling||blocked)return
  show('<small>Trez-Hir · Round '+race.round+'</small><h2>Race standings</h2>'+board()+'<button class="primary" id="resume">Resume</button><button id="leave">End race & change riders</button>')
  $('#resume').onclick=play;$('#leave').onclick=lobby
 }
 lobby()
+
+// Camera and pieces share the same scene and materials during transitions.
+function flyover(){
+ blocked=true;controls.enabled=false;panel.hidden=true;$('#skip').hidden=false
+ fly={time:performance.now()}
+ place(null)
+ $('#skip').onclick=endFly
+}
+function endFly(){
+ fly=null;$('#skip').hidden=true;begin()
+}
+function flyFrame(now){
+ const t=clamp((now-fly.time)/7200)
+ if(t>=1){endFly();return}
+ const d=80*(1-smooth(t))
+ s=d;x=center(d)
+ const lift=5+6*sin(t*pi)
+ cam.position.set(x+3.8*sin(2*pi*t),rise(d)+lift,-d+8)
+ cam.lookAt(center(d+2),rise(d),-d-2)
+ msg.textContent='Trez-Hir  ·  '+section(d)
+}
+function land(){
+ if(s<0)s=0
+ if(lowMotion){audio.impact('place');complete('land');return}
+ blocked=true;controls.enabled=false;$('footer').hidden=true
+ const model=riders[active().kit].p
+ model.position.set(x,height(x,s)+1.2,-s)
+ model.rotation.set(0,-Math.atan2(center(s+1)-center(s),1),0)
+ placing={time:performance.now(),model}
+}
+function placementFrame(now){
+ const t=clamp((now-placing.time)/790),model=placing.model
+ marble.scale.setScalar(Math.max(.001,1-smooth(t/.32)))
+ if(t>.26){
+  model.visible=true;marble.visible=shade.visible=false;spots.forEach(o=>o.visible=false)
+  const u=clamp((t-.26)/.43)
+  model.position.y=height(x,s)+1.2*(1-u*u)+.075*Math.max(0,sin((t-.69)*pi/.16))*(t>.69?1:0)
+  if(t>.69&&!placing.landed){audio.impact('place');placing.landed=true}
+ }
+ if(t>=1){marble.scale.setScalar(1);placing=null;complete('land')}
+}
+function clearPrize(){
+ panel.classList.remove('finish')
+ if(!ceremony)return;cam.clearViewOffset()
+ for(const item of ceremony.blocks){
+  scene.remove(item.block)
+  item.block.geometry.dispose();item.block.material.dispose()
+  item.block.children[0].material.map.dispose()
+  item.block.children[0].material.dispose();item.block.children[0].geometry.dispose()
+ }
+ ceremony=null
+}
+function prize(){
+ panel.classList.add('finish')
+ audio.finish()
+ const list=ranks(race),blocks=[]
+ x=0;s=76
+ riders.forEach(r=>r.p.visible=false)
+ list.slice(0,3).forEach((p,i)=>{
+  const rank=list.findIndex(a=>score(a)===score(p))+1
+  const h=1.45-(rank-1)*.4,px=[0,-1.57,1.57][i]
+  const block=mesh(new T.BoxGeometry(1.54,h,1.34),mat(kits[p.kit][1]),px,h/2+.14,-76)
+  const cv=document.createElement('canvas');cv.width=cv.height=128
+  const c=cv.getContext('2d');c.fillStyle='#fff6d9';c.font='italic bold 110px Georgia';c.textAlign='center';c.fillText(rank,64,102)
+  const badge=mesh(new T.PlaneGeometry(.48,.48),new T.MeshBasicMaterial({map:new T.CanvasTexture(cv),transparent:true}),0,.02,.68,block)
+  badge.castShadow=false
+  const model=riders[p.kit].p;model.visible=true;model.rotation.set(0,-1.98,0)
+  blocks.push({model,block,px,h})
+ })
+ ceremony={time:performance.now(),blocks}
+ prizeFrame(ceremony.time)
+}
+function prizeFrame(now){
+ const t=lowMotion?1:clamp((now-ceremony.time)/1250)
+ const narrow=innerWidth<=760
+ const distance=narrow?Math.max(6,4.6/cam.aspect):Math.max(6.4,7.8/cam.aspect)
+ cam.position.set(.55,2.65,-76+distance+1.2*(1-smooth(t)))
+ cam.lookAt(narrow?0:-distance*.29,1.58,-76)
+ cam.setViewOffset(innerWidth,innerHeight,0,narrow?innerHeight*.207:0,innerWidth,innerHeight)
+ for(const {model,block,px,h} of ceremony.blocks){
+  const lift=smooth(t*1.3)
+  block.position.y=.14+h*(lift-.5)
+  model.position.set(px,h*lift+.14,-76)
+ }
+}

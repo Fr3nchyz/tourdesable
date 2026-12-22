@@ -1,17 +1,42 @@
 export const FINISH=80
-export const sections=[[0,'Le départ'],[9,'Le château'],[18,'Les virages'],[34,'La montée'],[48,'La descente'],[59,'Les dunes'],[70,'Le sprint'],[80,'Arrivée']]
+const coastSections=[[0,'Le départ'],[9,'Le château'],[18,'Les virages'],[34,'La montée'],[48,'La descente'],[59,'Les dunes'],[70,'Le sprint'],[80,'Arrivée']]
 export const section=s=>sections.filter(([d])=>s>=d).at(-1)?.[1]??sections[0][1]
 const smooth=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t)}
-const bends=[[0,0],[4,-1.16],[13,5],[17,5],[27,-2],[37,3],[46,-2],[54,-2],[62,3],[71,-1],[80,0]]
+const coastBends=[[0,0],[4,-1.16],[13,5],[17,5],[27,-2],[37,3],[46,-2],[54,-2],[62,3],[71,-1],[80,0]]
+const duneBends=[[0,0],[11,1],[24,-2],[36,1],[43,6],[55,-5],[64,-2],[73,1],[80,0]]
+const plageBends=[[0,0],[9,-2],[18,0],[34,0],[45,4],[55,-3.6],[65,2],[74,0],[80,0]]
+export let course=0,sections=coastSections
+export function useCourse(id){
+ course=id
+ sections=[coastSections,[[0,'Les trois bosses'],[14,'Le creux'],[24,'Le col'],[37,'Le grand virage'],[57,'La cuvette'],[70,'Le sprint'],[80,'Arrivée']],[[0,'Les parasols'],[12,'Le seau rouge'],[35,'Le chenal'],[44,'La coquille'],[60,'Les moulins'],[72,'Le sprint'],[80,'Arrivée']]][id]
+}
 export function center(s){
+ const bends=course===1?duneBends:course===2?plageBends:coastBends
  for(let i=1;i<bends.length;i++){
   const [a,x]=bends[i-1],[b,y]=bends[i]
   if(s<=b)return x+(y-x)*smooth((s-a)/(b-a))
  }
  return 0
 }
-export const rise=s=>.42*smooth(s/5)+1.15*smooth((s-5)/8)-.95*smooth((s-13.3)/10)+2.6*smooth((s-32)/15)-3.05*smooth((s-48)/9)
-export const width=s=>2.58+.21*Math.cos(s*.7)-.6*smooth((s-8)/4)+.57*smooth((s-15)/5)+.85*smooth((s-67)/8)
+const coastRise=s=>.42*smooth(s/5)+1.15*smooth((s-5)/8)-.95*smooth((s-13.3)/10)+2.6*smooth((s-32)/15)-3.05*smooth((s-48)/9)
+const coastWidth=s=>2.58+.21*Math.cos(s*.7)-.6*smooth((s-8)/4)+.57*smooth((s-15)/5)+.85*smooth((s-67)/8)
+const hump=(s,a,b,c)=>smooth((s-a)/(b-a))-smooth((s-b)/(c-b))
+export function rise(s){
+ if(course===0)return coastRise(s)
+ if(course===1)return .63*hump(s,0,4,8)+.98*hump(s,8,12,16)+1.31*hump(s,16,20,24)+2.14*hump(s,24,37,57)+.95*hump(s,57,63,69)+.17*smooth((s-69)/9)
+ return .75*hump(s,0,7,16)+1.6*hump(s,31,41,55)+.74*hump(s,56,63,72)+.17*smooth((s-72)/6)
+}
+export function width(s){
+ if(course===0||s>=74)return coastWidth(s)
+ if(course===1)return 2.85-.83*hump(s,9,18,24)+.92*hump(s,31,41,56)-.77*hump(s,54,61,67)+.63*smooth((s-65)/9)
+ return 2.8+1.76*hump(s,13,24,35)+.5*hump(s,39,45,52)+.68*smooth((s-64)/10)
+}
+export function trap(s){return course===1?Math.max(hump(s,10,14,18),hump(s,54,59,65)):0}
+export function loose(x,s){return trap(s)*smooth((x-center(s)-width(s)+1.05)/.8)}
+export function wall(x,s){
+ if(x<=center(s))return course===2?.88:.64
+ return 1.15*(1-trap(s))+(course===1?.8*hump(s,35,43,52):0)
+}
 export function createRace(players){
  return {round:1,index:0,final:false,ended:false,players:players.map((p,i)=>({...p,x:(i-(players.length-1)/2)*.84,s:0,skip:false,shots:0}))}
 }
@@ -22,7 +47,7 @@ export function settle(r,x,s,choice='land'){
  p.shots++
  if(choice==='edge'){
   s=Math.max(0,s)
-  let edge=()=>center(s)+(x<center(s)?-1:1)*(s>11.5&&s<14.5?.98:width(s)-.34)
+  let edge=()=>center(s)+(x<center(s)?-1:1)*(course===0&&s>11.5&&s<14.5?.98:width(s)-.34)
   // Back up along the bank if a rider already occupies the recovery point.
   while(s>0&&r.players.some(q=>q!==p&&Math.hypot(q.x-edge(),q.s-s)<.68))s=Math.max(0,s-.1)
   x=edge();p.skip=true

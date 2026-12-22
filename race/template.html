@@ -1,4 +1,4 @@
-<!doctype html><html lang=en><meta charset=utf-8><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Tour de Sable · Family race</title>
+<!doctype html><html lang=en><meta charset=utf-8><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Tour de Sable · Bretagne</title>
 <style>
 *{box-sizing:border-box}body{margin:0;color:#fff7e4;background:#e7bc83;font:15px system-ui;overflow:hidden}canvas{position:fixed;inset:0;touch-action:none;user-select:none}body.orbit canvas{cursor:grab}
 header,footer{position:fixed;z-index:2;left:0;right:0;display:flex;align-items:center;justify-content:space-between;padding:18px 2.5vw;gap:10px;pointer-events:none;background:linear-gradient(#28190788,transparent);text-shadow:0 1px 4px #46231188}footer{bottom:0;background:linear-gradient(transparent,#281907ad);padding-bottom:max(18px,env(safe-area-inset-bottom))}header{top:0}h1,h2{font:italic bold 36px/1.08 Georgia;margin:7px 0}h2{font-size:26px}p{line-height:1.45;margin:12px 0}small{font:bold 10px system-ui;letter-spacing:2px;text-transform:uppercase}button,output,select,input{font:600 14px system-ui;color:inherit;border:1px solid #fff4;border-radius:28px;padding:11px 15px;background:#123537e8;pointer-events:auto;cursor:pointer}button:hover{border-color:#ffe4a1}button[aria-pressed=true],.primary{background:#ffd477;color:#382305;border-color:transparent}.primary{padding:13px 21px}nav{display:flex;gap:5px;flex-wrap:wrap}output{font:11px monospace}#tip{font-weight:600;max-width:33ch}#ring{position:fixed;border:2px dashed #fffc;pointer-events:none;border-radius:50%;transform:translate(-50%,-50%);z-index:1}#ring.ready{border:3px solid #ffe080}
@@ -19,8 +19,19 @@ header,footer{position:fixed;z-index:2;left:0;right:0;display:flex;align-items:c
 #mixer{position:fixed;z-index:8;right:2vw;top:min(116px,22vh);width:min(295px,96vw);padding:16px;background:#0c3435fa;box-shadow:0 8px 26px #3213;border-radius:18px;max-height:72dvh;overflow:auto}
 #mixer label{display:grid;grid-template-columns:86px 1fr 40px;align-items:center;font-size:13px;margin:10px 0}#mixer input{width:100%;padding:0;accent-color:#ffda80}#mixer span{text-align:right}#mute{width:100%;margin-top:6px}
 @media(max-height:460px){#mixer{top:36px;right:16vw}}
-#count{appearance:none;text-align:center;text-align-last:center;padding-inline:24px;background-image:linear-gradient(45deg,transparent 50%,#ffe4a1 50%),linear-gradient(135deg,#ffe4a1 50%,transparent 50%);background-position:right 16px center,right 11px center;background-size:5px 5px;background-repeat:no-repeat}
-#panel:has(#count){left:50%;transform:translate(-50%,-50%)}
+#panel select{appearance:none;padding:11px 34px 11px 16px;background-image:linear-gradient(45deg,transparent 50%,#ffe4a1 50%),linear-gradient(135deg,#ffe4a1 50%,transparent 50%);background-position:right 16px center,right 11px center;background-size:5px 5px;background-repeat:no-repeat}
+#count{text-align:center;text-align-last:center;padding-inline:28px!important}
+#panel .row select{width:45%}#panel .row input{width:47%}
+#panel:has(#formats),#panel:has(#count){left:50%;transform:translate(-50%,-50%)}
+#formats,#lengths{display:flex;gap:7px;margin:10px 0}
+#formats button,#lengths button{flex:1;padding:11px 4px}
+#panel .route{width:100%;text-align:left;border-radius:15px;padding:11px 15px;display:grid;grid-template-columns:1fr 94px;align-items:center;gap:3px}
+.route b{font:italic bold 21px Georgia}.route span{grid-column:1/-1;font:13px system-ui;opacity:.82}.route svg{width:100%}
+.route[aria-pressed=true]{background:#ffe1a0}
+#panel .leader{color:#ffdc6e}#panel .row span{white-space:nowrap}
+#panel .quiet{background:transparent;border:none;text-decoration:underline;padding:9px}
+#panel:has(#formats){width:min(450px,92vw)}
+@media(max-width:480px){#panel .row select{font-size:13px;padding-left:12px;padding-right:26px}#panel .row input{font-size:14px}#panel:has(#formats){padding:15px}#panel .route{padding:9px 12px}}
 </style><button id="sound" aria-expanded="false" aria-controls="mixer">Audio</button>
 <section id="mixer" hidden><small>Sound mix</small>
 <label>Ambience<input type="range" id="ambience" value="100"><span>100%</span></label>

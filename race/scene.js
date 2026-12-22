@@ -1,6 +1,7 @@
 import {coast} from './coast.mjs'
-import {overCrest,archContact,roll,bankHeight} from './sand.mjs'
-import {center,width,rise,FINISH,createRace,advance,settle,ranks,score,section,sections} from './race.mjs'
+import {overCrest,archContact,roll,bankHeight,surfaceStep} from './sand.mjs'
+import {routes,itinerary,award} from "./tour.mjs"
+import {course,useCourse,loose,trap,wall,center,width,rise,FINISH,createRace,advance,settle,ranks,score,section,sections} from './race.mjs'
 import {grooveSteering} from './grooves.mjs'
 import * as T from 'three'
 import {OrbitControls} from 'three/examples/jsm/controls/OrbitControls.js'
@@ -55,7 +56,7 @@ function height(x,s){
  const d=x-center(s),u=abs(d),w=width(s),t=u-w
  const rough=sin(x*7+s*5)*.052+sin(x*17-s*11+sin(s*6)*2)*.027+cos(s*22+x*19+sin(x*7+s*4)*3)*.018
  const bank=smooth((t+.48+.09*sin(s*2+d))/1.22)*(1-smooth((t-1.1)/3))
- const floor=rise(s)*(1-smooth((t-1)/6))+.12*(Math.min(u/w,1)**2)+bank*((d<0?.64:1.15)+.13*sin(s*1.4)+rough)+rough*.035-.6*smooth((t-2)/4)
+ const floor=rise(s)*(1-smooth((t-1)/6))+.12*(Math.min(u/w,1)**2)+bank*wall(x,s)*(1+.065*sin(s*1.4)+rough*.32)+rough*.022-.6*smooth((t-2)/4)
  // Blend the outer shoulders down to a fixed irregular shoreline.
  const shore=8.55+1.15*sin(.41*s+Math.sign(d))+.64*sin(.89*s-.29*d)+.17*cos(s*2.2+x)
  const beach=smooth((u-4.9)/2.25)
@@ -88,12 +89,15 @@ const water=mesh(new T.PlaneGeometry(140,240),tide,0,-.81,-43)
 water.rotation.x=-pi/2;water.castShadow=water.receiveShadow=false
 const grains=new T.InstancedMesh(new T.IcosahedronGeometry(1,0),mat(0xe2bb8d),34000)
 const dummy=new T.Object3D()
-for(let i=0;i<grains.count;i++){
+function seedSand(){
+for(let i=0;i<34000;i++){
  let s=rnd()*92-3,d=(rnd()<.5?-1:1)*(width(s)+rnd()*1.5-.45),x=center(s)+d,r=.015+rnd()**3*.048
  dummy.position.set(x,height(x,s)-.013,-s);dummy.scale.set(r,r*(.45+rnd()*.65),r*.95);dummy.rotation.set(rnd(),rnd(),rnd());dummy.updateMatrix()
  grains.setMatrixAt(i,dummy.matrix);grains.setColorAt(i,new T.Color().setHSL(.078+rnd()*.026,.48+rnd()*.22,.42+rnd()*.31))
 }
-grains.receiveShadow=true;scene.add(grains)
+grains.instanceMatrix.needsUpdate=grains.instanceColor.needsUpdate=true;grains.computeBoundingSphere()
+}
+seedSand();grains.receiveShadow=true;scene.add(grains)
 // Combine fixed miniature components by finish.
 function bake(group){
  const parts=new Map();group.updateWorldMatrix(true,true)
@@ -114,7 +118,8 @@ function cyclist(s,offset,jersey){
  for(const [v,w] of [[a,b],[a,c],[b,c],[c,d],[d,b],[d,[0,.28,-.27]],[d,[0,.625,-.25]]])line(black,v,w,.015)
  line(steel,[-.15,.63,-.25],[.15,.63,-.25],.017)
  ball(black,0,.58,.105,.122,.11,.128)
- ball(jersey,0,.72,-.017,.142,.226,.115).rotation.x=-.82
+ const shirt=jersey.clone()
+ ball(shirt,0,.72,-.017,.142,.226,.115).rotation.x=-.82
  ball(cream,0,.737,-.035,.144,.031,.117).rotation.x=-.82
  ball(skin,0,.91,-.22,.092,.105,.097)
  ball(jersey,0,.985,-.214,.108,.072,.126)
@@ -123,7 +128,7 @@ function cyclist(s,offset,jersey){
   line(black,[k*.07,.58,.11],knee,.055);line(skin,knee,foot,.036);ball(black,...foot,.043,.035,.081)
   line(jersey,[k*.085,.834,-.135],[k*.15,.72,-.14],.046);line(skin,[k*.15,.72,-.14],[k*.14,.63,-.25],.033)
  }
- bake(p);const x=center(s)+offset;p.position.set(x,height(x,s),-s);p.rotation.y=-.43;p.scale.setScalar(1.27);riders.push({x,s,p})
+ bake(p);const x=center(s)+offset;p.position.set(x,height(x,s),-s);p.rotation.y=-.43;p.scale.setScalar(1.27);riders.push({x,s,p,shirt})
 }
 const kits=[['Sunflower','#ffbd13'],['Poppy','#f04036'],['Ocean','#278aff'],['Mint','#18cf93'],['Iris','#a365fd'],['Coral','#ff77b2']]
 for(const [,color] of kits)cyclist(0,0,mat(color))
@@ -174,24 +179,33 @@ for(const k of [-1,1]){
 }
 const crowd=[]
 const decorations=new T.Group();scene.add(decorations)
-function sign(text,x,y,z,w){
+function sign(text,x,y,z,w,parent=scene){
  const art=document.createElement('canvas');art.width=768;art.height=150
  const c=art.getContext('2d');c.fillStyle='#0d4343';c.fillRect(0,0,768,150)
  c.fillStyle='#ffe49a';c.font='italic bold 84px Georgia';c.textAlign='center';c.fillText(text,384,102,730)
  const tex=new T.CanvasTexture(art);tex.colorSpace=T.SRGBColorSpace
- mesh(new T.BoxGeometry(w,w*.195,.08),mat(0xffffff,{map:tex}),x,y,z)
+ mesh(new T.BoxGeometry(w,w*.195,.08),mat(0xffffff,{map:tex}),x,y,z,parent)
 }
+let bucket=null
+const propGroups=[],spinners=[]
+function courseProps(){
+ const props=new T.Group();scene.add(props);propGroups[course]=props
 for(const [d,name] of sections){
- if(d===9||d===0||d===80)continue
+ if((course===1&&(d===14||d===57))||d===9||d===0||d===80)continue
  const x=center(d)+width(d)+.84,y=height(x,d)
- rod(cream,[x,y-.25,-d-.09],[x,y+1.18,-d-.09],.045,decorations)
- sign(name,x,y+1.4,-d,2.7)
+ rod(cream,[x,y-.25,-d-.09],[x,y+1.18,-d-.09],.045,props)
+ sign(name,x,y+1.4,-d,2.7,props)
 }
 for(let d=19;d<83;d+=3.6){
- const k=d%7.2>3.6?1:-1,x=center(d)+k*(width(d)+.6),y=height(x,d)
- rod(cream,[x,y-.1,-d],[x,y+1.23,-d],.029,decorations)
- mesh(new T.CircleGeometry(.28,3),k>0?red:gold,x+.14,y+1.03,-d,decorations)
+ const k=d%7.2>3.6?1:-1;if(k>0&&trap(d)>.12)continue;const x=center(d)+k*(width(d)+.6),y=height(x,d)
+ rod(cream,[x,y-.1,-d],[x,y+1.23,-d],.029,props)
+ mesh(new T.CircleGeometry(.28,3),k>0?red:gold,x+.14,y+1.03,-d,props)
 }
+ sign('ARRIVÉE   •   '+routes[course].name.toUpperCase(),0,3.82,-80,7.2,props)
+ if(course===2)beachToys(props)
+ if(course===1)duneMarkers(props)
+}
+courseProps()
 for(const d of [0,FINISH]){
  const w=d?3.05:2.22
  for(let i=0;i<24;i++)for(let j=0;j<2;j++){
@@ -215,12 +229,13 @@ for(let k of [-1,1]){
   crowd.push({fan,arm,y,k,d})
  }
 }
-sign('ARRIVÉE   •   TREZ-HIR',0,3.82,-80,7.2)
+
 bake(decorations)
+const shellGroup=new T.Group();scene.add(shellGroup)
 const shellMat=mat(0xffd3b3,{side:T.DoubleSide})
 for(const [s,k] of [[.3,1],[1.8,-1],[3.8,1],[5,-1],[8,1],[9,-1],[11,1]]){
  let x=center(s)+k*(width(s)+.27)
- let o=surface(55,10,(u,v)=>{let a=(u-.5)*1.85,r=(v+.13)*(.49+.018*cos(60*u));return [sin(a)*r,cos(a)*r,.11*sin(pi*v)+.022*cos(60*u)*v]},shellMat)
+ let o=surface(55,10,(u,v)=>{let a=(u-.5)*1.85,r=(v+.13)*(.49+.018*cos(60*u));return [sin(a)*r,cos(a)*r,.11*sin(pi*v)+.022*cos(60*u)*v]},shellMat,shellGroup)
  o.position.set(x,height(x,s)-.09,-s);o.rotation.y=-k*1.05;o.rotation.x=-.45
 }
 const umbrella=new T.Group();scene.add(umbrella)
@@ -260,11 +275,33 @@ function carve(cx,cs,r,amount){
  }
  pos.needsUpdate=norm.needsUpdate=tint.needsUpdate=true
 }
+function loadCourse(id){
+ if(id===course)return
+ useCourse(id)
+ for(let i=0;i<pos.count;i++){
+  const d=108-Math.floor(i/391)*116/1620,c=center(d)+(i%391)*24/390-12
+  base[i*3]=c;base[i*3+1]=height(c,d);base[i*3+2]=-d
+  geo.attributes.uv.setXY(i,c*.31,d*.31)
+ }
+ geo.attributes.uv.needsUpdate=true
+ pos.array.set(base);geo.computeBoundingSphere()
+ seedSand()
+ if(!propGroups[id])courseProps()
+ propGroups.forEach((group,i)=>group.visible=i===id)
+ shellGroup.visible=id!==1;umbrella.visible=id!==1
+ const profile=Array.from({length:81},(_,d)=>d*4+','+(25-rise(d)*6)).join(' ')
+ $('#profile polyline').setAttribute('points',profile)
+ $('#profile polygon').setAttribute('points','0,28 '+profile+' 320,28')
+}
 function rake(){
  pos.array.set(base);depth.fill(0);tint.array.fill(1)
  for(let k of [-1,1])for(let t=-3;t<101;t+=.045){
   const d=k<0?-1.36+.22*sin(t*1.3):1.09+.32*cos(t*.83)
   carve(center(t)+d,t,.24,.036+.009*sin(3*t))
+ }
+ if(course===1)for(let i=0;i<pos.count;i++){
+  const v=loose(pos.getX(i),-pos.getZ(i))
+  if(v)tint.setXYZ(i,1+.48*v,1+.49*v,1+.26*v)
  }
  geo.computeVertexNormals()
 }
@@ -318,7 +355,7 @@ function frame(force=false,follow=.085){
  const distance=cam.aspect<1?5.6:3.26
  let turn=Math.atan2(center(s+4)-center(s),4)
  if(s<1)turn=0
- const h=rise(s),p=over?new V(center(s+3),h+(cam.aspect<1?22:19),-s+1):new V(x-distance*sin(turn),h+(rolling?2.8:1.95)+.6*smooth((s-46)/3)*(1-smooth((s-55)/4)),-s+distance*cos(turn))
+ const h=rise(s)+Math.max(0,height(x,s)-rise(s))*.78,p=over?new V(center(s+3),h+(cam.aspect<1?22:19),-s+1):new V(x-distance*sin(turn),h+(rolling?2.8:1.95)+Math.max(0,rise(s-3)-rise(s))*.8+.6*smooth((s-46)/3)*(1-smooth((s-55)/4)),-s+distance*cos(turn))
  const t=over?new V(center(s+3),h,-s-2):new V(x+2*sin(turn)+(cam.aspect<1&&s<1?.78:0),h+(rolling?.56:.83),-s-2*cos(turn))
  cam.position.lerp(p,force?1:follow);controls.target.lerp(t,force?1:follow);controls.update()
 }
@@ -394,7 +431,8 @@ function physics(dt){
  if(exitMark){
   // Let the player see the overshoot, but recover at the crossing point.
   const step=Math.min(dt,exitMark.left)
-  x+=vx*step;s+=vs*step
+  const coastStep=step*surfaceStep(height,x,s,vx*step,vs*step)
+  x+=vx*coastStep;s+=vs*coastStep
   vx*=1-1.6*step;vs*=1-1.6*step
   marble.rotateOnWorldAxis(new V(-vs,0,-vx).normalize(),speed*step/R)
   exitMark.left-=step
@@ -409,7 +447,8 @@ function physics(dt){
  const lateral=vx*cos(turn)+vs*sin(turn)
  vs=vs*cos(turn)-vx*sin(turn)
  vx=lateral
- x+=vx*dt;s+=vs*dt;print(speed);if(s>=FINISH)crossed=true
+ const step=dt*surfaceStep(height,x,s,vx*dt,vs*dt)
+ x+=vx*step;s+=vs*step;print(speed);if(s>=FINISH)crossed=true
  marble.rotateOnWorldAxis(new V(-vs,0,-vx).normalize(),speed*dt/R)
  for(const r of riders){
   if(!r.p.visible)continue
@@ -424,7 +463,7 @@ function physics(dt){
  const bouncedBack=crossed&&s<FINISH
  if(bouncedBack)s=FINISH
  runTime+=dt
- const contact=archContact(x,s,vx,vs,dt)
+ const contact=archContact(x,s,vx,vs,step)
  if(contact){
   if(contact.impact>.3)audio.impact('bank',contact.impact/4)
   x=contact.x;s=contact.s;vx=contact.vx;vs=contact.vs
@@ -464,8 +503,10 @@ function loop(now){
  }
  sun.position.set(x-12,10+rise(s),-s-12);sun.target.position.set(x,rise(s),-s-5)
  const cutaway=s>10.65&&s<19.8&&cam.position.z>-14.3&&cam.position.y<Y+6
- castle.visible=trim.visible=!cutaway
- feet.visible=cutaway
+ castle.visible=trim.visible=course===0&&!cutaway
+ feet.visible=course===0&&cutaway
+ for(const wheel of spinners)wheel.rotation.z+=dt*(s>=72?5:1.1)
+ if(bucket)bucket.visible=!(s>22.2&&s<30&&cam.position.z>-25.6&&cam.position.y<5)
  tide.uniforms.time.value=now*.00075;bg.position.copy(cam.position)
  ren.render(scene,cam);cue()
  count++;if(now-fpsTime>850){$('output').textContent=Math.round(count*1000/(now-fpsTime))+' FPS · '+shots+ (shots===1?' flick':' flicks');fpsTime=now;count=0}
@@ -476,7 +517,12 @@ requestAnimationFrame(loop)
 const panel=$('#panel')
 const profile=Array.from({length:81},(_,d)=>d*4+','+(25-rise(d)*6)).join(' ')
 $('#progress').insertAdjacentHTML('beforebegin','<svg id="profile" viewBox="0 0 320 28" style="display:block;width:min(40vw,320px)" aria-label="Course elevation"><polygon points="0,28 '+profile+' 320,28" fill="#14383888"/><polyline points="'+profile+'" fill="none" stroke="#fff1ca" stroke-width="1.7"/><circle id="pin" r="3.6" fill="#ffd363" stroke="#392313"/></svg>')
-let soloBest=Infinity
+let best=[Infinity,Infinity,Infinity]
+let first=0,length=1,stageIndex=0,totals={},standings=[],schedule=[0],history=[]
+const stageTitle=()=>routes[course].name+(schedule.length>1?' · '+(stageIndex+1)+'/'+schedule.length:'')
+function jerseys(){
+ riders.forEach((r,i)=>r.shirt.color.set(standings.length>1&&standings.some(p=>p.kit===i&&p.total===standings[0].total)?'#ffde00':kits[i][1]))
+}
 let roster=kits.map(([name],kit)=>({name,kit})),countPlayers=2
 const esc=v=>String(v).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const dot=p=>'<i style="--kit:'+kits[p.kit][1]+'"></i>'
@@ -490,25 +536,55 @@ function play(){
  panel.hidden=true;blocked=false;$('header').hidden=$('footer').hidden=false
  mode(false);autoFollow=true;over=false;view.textContent='Overhead';frame(true);cue()
 }
+function choose(){
+ clearPrize();totals={};standings=[];history=[];stageIndex=0;jerseys()
+ if(course!==0){loadCourse(0);rake()}
+ race=null;x=s=0;over=false;autoFollow=true;frame(true)
+ riders.forEach((r,i)=>{r.p.visible=i<2;r.s=i?7.6:2.55;r.x=center(r.s)-.5;r.p.position.set(r.x,height(r.x,r.s),-r.s)})
+ marble.visible=shade.visible=true
+ const grand=length>1
+ schedule=itinerary(first,length)
+ const profiles=['0,22 16,13 28,19 44,15 58,4 73,22 91,22','0,22 7,15 13,22 21,12 28,22 40,8 47,22 57,3 72,21 81,14 91,22','0,22 9,13 21,22 34,22 46,8 60,22 71,16 91,22']
+ show('<small>Bretagne &nbsp; / &nbsp; Family edition</small><h1>Tour de Sable</h1>'+
+ '<div id="formats"><button id="single" aria-pressed="'+!grand+'">Single race</button><button id="tour" aria-pressed="'+grand+'">Grand Prix</button></div>'+
+ (grand?'<div id="lengths">'+[3,4,5].map(n=>'<button data-length="'+n+'" aria-pressed="'+(length===n)+'">'+n+' stages</button>').join('')+'</div>':'')+
+ '<small>'+(grand?'Choose the opening stage':'Choose a circuit')+'</small>'+
+ routes.map(({name,hint},i)=>'<button class="route" data-route="'+i+'" aria-pressed="'+(first===i)+'"><b>'+name+'</b><svg viewBox="0 0 94 26"><polyline fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" points="'+profiles[i]+'"/></svg><span>'+hint+'</span></button>').join('')+
+ (grand?'<p>'+schedule.map(i=>routes[i].name).join(' → ')+'</p>':'')+
+ '<button class="primary" id="continue">Choose riders →</button>')
+ $('#single').onclick=()=>{length=1;choose()}
+ $('#tour').onclick=()=>{length=length===1?3:length;choose()}
+ panel.querySelectorAll('[data-length]').forEach(b=>b.onclick=()=>{length=+b.dataset.length;choose()})
+ panel.querySelectorAll('[data-route]').forEach(b=>b.onclick=()=>{first=+b.dataset.route;choose()})
+ $('#continue').onclick=lobby
+}
 function lobby(){
  clearPrize()
  race=null;x=s=0;over=false;autoFollow=true;frame(true)
  riders.forEach((r,i)=>{r.p.visible=i<2;r.s=i?7.6:2.55;r.x=center(r.s)-.5;r.p.position.set(r.x,height(r.x,r.s),-r.s)})
  marble.visible=shade.visible=true;spots.forEach(o=>o.visible=true)
- show('<small>Bretagne &nbsp; / &nbsp; Stage 01</small><h1>Tour de Sable</h1><p><b>Trez-Hir · 80 cm</b> &nbsp; / &nbsp; Solo or pass and play</p><label class="row">Riders<select id="count">'+[1,2,3,4,5,6].map(n=>'<option value="'+n+'" '+(countPlayers===n?'selected':'')+'>'+(n===1?'1 · Solo':n)+'</option>').join('')+'</select></label>'+
+ show('<small>Bretagne &nbsp; / &nbsp; '+(length===1?'Single race':length+' stages')+'</small><h1>Tour de Sable</h1><p><b>'+routes[first].name+' · 80 cm</b> &nbsp; / &nbsp; Solo or pass and play</p><label class="row">Riders<select id="count">'+[1,2,3,4,5,6].map(n=>'<option value="'+n+'" '+(countPlayers===n?'selected':'')+'>'+(n===1?'1 · Solo':n)+'</option>').join('')+'</select></label>'+
  roster.slice(0,countPlayers).map((p,i)=>'<div class="row">'+dot(p)+'<input aria-label="Rider '+(i+1)+'" maxlength="16" value="'+esc(p.name)+'"><select aria-label="Jersey '+(i+1)+'">'+kits.map(([name],k)=>'<option value="'+k+'" '+(k===p.kit?'selected':'')+'>'+name+'</option>').join('')+'</select></div>').join('')+
- '<p>'+(countPlayers===1?'Reach the line in the fewest strokes. Recovering at the edge adds one penalty stroke.':'Flick once per turn. When someone crosses the line, finish the round. The furthest rider wins.')+'</p><button class="primary" id="start">Start race →</button>')
+ '<p>'+(countPlayers===1?'Reach the line in the fewest strokes. Recovering at the edge adds one penalty stroke.':'Flick once per turn. When someone crosses the line, finish the round. The furthest rider wins.')+'</p><button class="primary" id="start">'+(length>1?'Start Grand Prix':'Start race')+' →</button><button class="quiet" id="courses">Change circuit or format</button>')
+ $('#courses').onclick=choose
+ if(length>1)$('#start').insertAdjacentHTML('beforebegin','<p>'+(countPlayers===1?'Your strokes add up across all stages.':'One point per rival you beat in each stage. Overall leaders wear yellow.')+'</p>')
  $('#count').onchange=e=>{countPlayers=Number(e.target.value);lobby()}
  panel.querySelectorAll('input').forEach((el,i)=>el.oninput=()=>roster[i].name=el.value)
  panel.querySelectorAll('select[aria-label]').forEach((el,i)=>el.onchange=()=>{
   const k=Number(el.value),other=roster.find(p=>p.kit===k)
   other.kit=roster[i].kit;roster[i].kit=k;lobby()
  })
- $('#start').onclick=()=>{audio.start();start(!lowMotion)}
+ $('#start').onclick=()=>{audio.start();newEvent(!lowMotion)}
+}
+function newEvent(intro){
+ stageIndex=0;totals={};standings=[];history=[];schedule=itinerary(first,length);start(intro)
 }
 function start(intro=false){
+ loadCourse(schedule[stageIndex]);jerseys()
  clearPrize()
  race=createRace(roster.slice(0,countPlayers).map(p=>({...p,name:p.name.trim()||kits[p.kit][0]})))
+ for(let i=0;i<stageIndex%countPlayers;i++)race.players.push(race.players.shift())
+ race.players.forEach((p,i)=>p.x=(i-(countPlayers-1)/2)*.84)
  rake();grainsFlying=[];won=false;rolling=false;vx=vs=0;if(intro===true)flyover();else begin()
 }
 function place(current){
@@ -526,7 +602,7 @@ function begin(){
  ribbons.forEach((o,i)=>o.material.color.set(kits[p.kit][1]).multiplyScalar([.46,1,.74][i]))
  place(p);updateBall();play()
  $('#rider').innerHTML=dot(p)+esc(p.name)+' · '+Math.max(0,FINISH-s).toFixed(1)+' cm left'
- $('#stage').textContent=(countPlayers===1?'Stroke '+race.round:race.final?'Final round':'Round '+race.round)+' / '+section(s)
+ $('#stage').textContent=stageTitle()+' · '+(countPlayers===1?'Stroke '+race.round:race.final?'Final round':'Round '+race.round)+' / '+section(s)
  $('#pin').setAttribute('cx',clamp(s*4,4,316));$('#pin').setAttribute('cy',25-rise(s)*6)
  $('#fill').style.width=clamp(s/FINISH)*100+'%'
 }
@@ -538,11 +614,36 @@ function board(){
  const list=ranks(race)
  return list.map(p=>'<div class="row"><b>'+ (list.findIndex(q=>score(q)===score(p))+1)+'. '+dot(p)+esc(p.name)+'</b><span>'+(p.skip&&!race.ended?'Injured · ':'')+(score(p)/100).toFixed(2)+' cm</span></div><div class="bar"><div style="width:'+clamp(p.s/FINISH)*100+'%;--kit:'+kits[p.kit][1]+'"></div></div>').join('')
 }
+function classification(){
+ return standings.map(p=>'<div class="row '+(p.total===standings[0].total?'leader':'')+'"><b>'+dot(p)+esc(p.name)+'</b><span>'+p.total+(countPlayers===1?' strokes':' pts')+'</span></div>').join('')
+}
+function finishStage(){
+ won=true
+ standings=award(race.players,race.round,totals)
+ history.push({name:routes[course].name,round:race.round,leaders:ranks(race).filter(p=>score(p)===score(ranks(race)[0])).map(p=>esc(p.name)).join(' & ')})
+ const last=stageIndex===schedule.length-1
+ show('<small>Stage '+(stageIndex+1)+' of '+schedule.length+'</small><h2>'+routes[course].name+'</h2>'+
+ (countPlayers===1?'<p>'+race.round+' strokes this stage</p>':board())+
+ '<small>Grand Prix standings</small>'+classification()+
+ '<button class="primary" id="continueStage">'+(last?'Final podium':'Next · '+routes[schedule[stageIndex+1]].name)+' →</button>')
+ $('#continueStage').onclick=()=>{
+  if(!last){stageIndex++;start(!lowMotion);return}
+  clearPrize();jerseys();prize(true)
+  const champions=standings.filter(p=>p.total===standings[0].total)
+  show('<small>Grand Prix · '+schedule.length+' stages</small><h1>'+(countPlayers===1?'Tour complete!':champions.length>1?'Shared victory!':esc(champions[0].name)+' wins!')+'</h1>'+classification()+
+   '<small>Stage results</small>'+history.map((v,i)=>'<div class="row">'+(i+1)+'. '+v.name+'<b>'+(countPlayers===1?v.round+' strokes':v.leaders)+'</b></div>').join('')+
+   '<button class="primary" id="again">Race again</button><button id="change">Race setup</button>')
+  $('#again').onclick=()=>newEvent(false);$('#change').onclick=choose
+ }
+}
 function complete(choice){
  const p=active()
  settle(race,exitMark?.x??x,exitMark?.s??s,choice);exitMark=null;x=p.x;s=p.s;place(null)
  const skipped=advance(race)
- if(race.ended)prize()
+ if(race.ended){
+  prize()
+  if(schedule.length>1){finishStage();return}
+ }
  if(countPlayers===1){
   if(!race.ended){
    begin()
@@ -550,29 +651,29 @@ function complete(choice){
    return
   }
   won=true
-  soloBest=Math.min(soloBest,race.round)
-  show('<small>Trez-Hir · Solo</small><h1>Bravo, '+esc(p.name)+'!</h1><h2>'+race.round+' strokes</h2><p>'+p.shots+' flicks · '+(race.round-p.shots)+' penalty strokes<br>Best this session · '+soloBest+' strokes</p><button class="primary" id="again">Try again</button><button id="change">Change riders</button>')
-  $('#again').onclick=start;$('#change').onclick=lobby
+  const soloBest=best[course]=Math.min(best[course],race.round)
+  show('<small>'+stageTitle()+' · Solo</small><h1>Bravo, '+esc(p.name)+'!</h1><h2>'+race.round+' strokes</h2><p>'+p.shots+' flicks · '+(race.round-p.shots)+' penalty strokes<br>Best this session · '+soloBest+' strokes</p><button class="primary" id="again">Try again</button><button id="change">Race setup</button>')
+  $('#again').onclick=start;$('#change').onclick=choose
   return
  }
  const note=skipped.length?'<p>Recovery turn skipped · '+skipped.map(esc).join(', ')+'</p>':''
  if(race.ended){
   won=true
   const list=ranks(race),leaders=list.filter(q=>score(q)===score(list[0]))
-  show('<small>Trez-Hir · '+race.round+' rounds</small><h1>'+(leaders.length>1?'Joint victory!':esc(list[0].name)+' wins!')+'</h1>'+note+board()+'<button class="primary" id="again">Rematch</button><button id="change">Change riders</button>')
+  show('<small>'+stageTitle()+' · '+race.round+' rounds</small><h1>'+(leaders.length>1?'Joint victory!':esc(list[0].name)+' wins!')+'</h1>'+note+board()+'<button class="primary" id="again">Rematch</button><button id="change">Race setup</button>')
   $('#again').onclick=()=>{const p=roster.shift();roster.splice(countPlayers-1,0,p);start()}
-  $('#change').onclick=lobby
+  $('#change').onclick=choose
   return
  }
- show('<small>'+(race.final?'Final round · Line crossed':'Round '+race.round+' · Trez-Hir')+'</small><h2>'+dot(active())+esc(active().name)+' is up</h2><p>'+esc(p.name)+(choice==='return'?' returned to the previous mark.':choice==='edge'?' recovered at the edge.':' reached '+p.s.toFixed(2)+' cm.')+'</p>'+note+board()+'<button class="primary" id="next">Pass to '+esc(active().name)+' →</button>')
+ show('<small>'+(race.final?'Final round · Line crossed':'Round '+race.round+' · '+stageTitle())+'</small><h2>'+dot(active())+esc(active().name)+' is up</h2><p>'+esc(p.name)+(choice==='return'?' returned to the previous mark.':choice==='edge'?' recovered at the edge.':' reached '+p.s.toFixed(2)+' cm.')+'</p>'+note+board()+'<button class="primary" id="next">Pass to '+esc(active().name)+' →</button>')
  $('#next').onclick=begin
 }
 $('#reset').onclick=()=>{
  if(rolling||blocked)return
- show('<small>Trez-Hir · Round '+race.round+'</small><h2>Race standings</h2>'+board()+'<button class="primary" id="resume">Resume</button><button id="leave">End race & change riders</button>')
- $('#resume').onclick=play;$('#leave').onclick=lobby
+ show('<small>'+stageTitle()+' · Round '+race.round+'</small><h2>Race standings</h2>'+board()+(standings.length?'<small>Grand Prix</small>'+classification():'')+'<button class="primary" id="resume">Resume</button><button id="leave">End '+(length>1?'Grand Prix':'race')+' & return to setup</button>')
+ $('#resume').onclick=play;$('#leave').onclick=choose
 }
-lobby()
+choose()
 
 // Camera and pieces share the same scene and materials during transitions.
 function flyover(){
@@ -592,7 +693,7 @@ function flyFrame(now){
  const lift=5+6*sin(t*pi)
  cam.position.set(x+3.8*sin(2*pi*t),rise(d)+lift,-d+8)
  cam.lookAt(center(d+2),rise(d),-d-2)
- msg.textContent='Trez-Hir  ·  '+section(d)
+ msg.textContent=routes[course].name+'  ·  '+section(d)
 }
 function land(){
  if(s<0)s=0
@@ -625,14 +726,14 @@ function clearPrize(){
  }
  ceremony=null
 }
-function prize(){
+function prize(overall=false){
  panel.classList.add('finish')
  audio.finish()
- const list=ranks(race),blocks=[]
+ const list=overall?standings:ranks(race),blocks=[]
  x=0;s=76
  riders.forEach(r=>r.p.visible=false)
  list.slice(0,3).forEach((p,i)=>{
-  const rank=list.findIndex(a=>score(a)===score(p))+1
+  const rank=list.findIndex(a=>overall?a.total===p.total:score(a)===score(p))+1
   const h=1.45-(rank-1)*.4,px=[0,-1.57,1.57][i]
   const block=mesh(new T.BoxGeometry(1.54,h,1.34),mat(kits[p.kit][1]),px,h/2+.14,-76)
   const cv=document.createElement('canvas');cv.width=cv.height=128
@@ -656,5 +757,60 @@ function prizeFrame(now){
   const lift=smooth(t*1.3)
   block.position.y=.14+h*(lift-.5)
   model.position.set(px,h*lift+.14,-76)
+ }
+}
+
+function duneMarkers(props){
+ // Warm stakes mark the last firm patch before the open sand.
+ for(const d of [10.4,17.7,54.5,64.5]){
+  const x=center(d)+width(d)+.1,y=height(x,d)
+  for(let j=0;j<5;j++)cyl(j%2?cream:gold,x,y+.065+j*.13,-d,.058,.058,.13,9,props)
+ }
+ for(const [d,label] of [[11,'Sable mou'],[55,'Sable mou']]){
+  const x=center(d)+width(d)+.9,y=height(x,d)
+  rod(cream,[x,y-.1,-d-.1],[x,y+.85,-d-.1],.04,props)
+  sign(label,x,y+1,-d,2.15,props)
+ }
+}
+function beachToys(props){
+ bucket=new T.Group();props.add(bucket)
+ const enamel=mat(0xf22c14,{roughness:.24}),aqua=mat(0x029dba),pink=mat(0xfa5a77)
+ const bucketX=-.76
+ cyl(enamel,bucketX,1.22,-24,1.07,1.39,2.36,48,bucket)
+ cyl(enamel,bucketX,.14,-24,1.46,1.46,.17,48,bucket)
+ for(const h of [.31,1.99])cyl(cream,bucketX,h,-24,1.43-h*.135,1.45-h*.135,.13,48,bucket)
+ cyl(gold,bucketX,2.43,-24,1.04,1.04,.055,48,bucket)
+ const handle=new T.CubicBezierCurve3(new V(.21,1.54,-24),new V(1.64,2.65,-24),new V(2.44,2.16,-24),new V(2.44,.03,-24))
+ mesh(new T.TubeGeometry(handle,36,.108,10,false),gold,0,0,0,bucket)
+ cyl(gold,2.44,.145,-24,.13,.17,.29,12,props)
+ cyl(enamel,bucketX,.12,-24,1.37,1.43,.21,48,props)
+ for(let i=0;i<8;i++){
+  const a=i*pi/4
+  egg(cream,bucketX+1.24*sin(a),1.24,-24+1.24*cos(a),.16,.16,.16,bucket)
+ }
+ rod(cream,[bucketX,2.4,-24.1],[bucketX,3,-24.1],.05,bucket)
+ sign('← Large    •    Express →',bucketX,3.22,-24,3.9,bucket)
+ for(let i=0;i<9;i++){
+  const d=20+i
+  for(const x of [.86,2.12])egg(gold,x,height(x,d)+.008,-d,.084,.025,.084,props)
+ }
+ // Fluted shell rising out of the outside of the turn.
+ const coral=mat(0xff9970,{side:T.DoubleSide})
+ surface(120,30,(u,v)=>{
+  const a=(u-.5)*2.35,r=(.25+v*3.5)*(1+.034*cos(u*pi*24))
+  const d=45+sin(a)*r
+  const x=center(d)+width(d)-.28+.75*v
+  return [x,height(x,d)+v*(.65+.55*cos(a)+.1*cos(24*pi*u)), -d]
+ },coral,props)
+ for(const d of [57,61,65,69,73,77,81])for(const side of [-1,1]){
+  const x=center(d)+side*(width(d)+.75),h=height(x,d)+1.8
+  rod(cream,[x,h-2,-d],[x,h,-d],.036,props)
+  const fan=new T.Group();props.add(fan);fan.position.set(x,h,-d+.12);spinners.push(fan)
+  for(let i=0;i<4;i++){
+   const blade=new T.Shape();blade.moveTo(0,0);blade.lineTo(.3,.71);blade.lineTo(-.29,.55);blade.lineTo(0,0)
+   const m=[pink,cream,aqua,gold][i]
+   mesh(new T.ShapeGeometry(blade),m,0,0,0,fan).rotation.z=pi*i/2
+  }
+  egg(enamel,0,0,.04,.085,.085,.085,fan)
  }
 }

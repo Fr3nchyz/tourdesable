@@ -1,5 +1,5 @@
 import {coast} from './coast.mjs'
-import {bankContact,roll,bankHeight} from './sand.mjs'
+import {overCrest,archContact,roll,bankHeight} from './sand.mjs'
 import {center,width,rise,FINISH,createRace,advance,settle,ranks,score,section,sections} from './race.mjs'
 import {grooveSteering} from './grooves.mjs'
 import * as T from 'three'
@@ -11,6 +11,20 @@ const $=s=>document.querySelector(s), V=T.Vector3,pi=Math.PI,{sin,cos,abs,sqrt,h
 const clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),smooth=x=>clamp(x)**2*(3-2*clamp(x))
 let seed=20;const rnd=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
 const audio=coast($('#sound'))
+const mixer=$('#mixer')
+$('#sound').onclick=()=>{
+ mixer.hidden=!mixer.hidden
+ $('#sound').setAttribute('aria-expanded',String(!mixer.hidden))
+ audio.start()
+}
+function closeMixer(){mixer.hidden=true;$('#sound').setAttribute('aria-expanded','false')}
+$('#mute').onclick=()=>audio.toggle()
+for(const el of mixer.querySelectorAll('input'))el.oninput=()=>{
+ audio.setLevel(el.id,Number(el.value)/100)
+ el.nextElementSibling.textContent=el.value+'%'
+}
+window.addEventListener('pointerdown',e=>{if(!mixer.contains(e.target)&&e.target!==$('#sound'))closeMixer()})
+window.addEventListener('keydown',e=>{if(e.key==='Escape')closeMixer()})
 const lowMotion=matchMedia('(prefers-reduced-motion: reduce)').matches
 let fly=null,placing=null,ceremony=null,commentUntil=0
 const scene=new T.Scene(),cam=new T.PerspectiveCamera(43,1,.034,180)
@@ -255,7 +269,7 @@ const ribbons=[]
 for(let i=0;i<3;i++)ribbons.push(surface(12,50,(u,v)=>{let a=v*3.8+i*.34,r=(u-.43)*.325*sin(pi*v);return [r*cos(a)+.061*sin(6.28*(v-.5)),(v-.5)*.604,r*sin(a)+i*.014]},mat([0x06127c,0x0043ff,0x0731aa][i],{side:T.DoubleSide,roughness:.12,metalness:.28}),marble))
 const shade=mesh(new T.PlaneGeometry(1.2,1.2),new T.ShaderMaterial({transparent:true,depthWrite:false,vertexShader:'varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'varying vec2 v;void main(){gl_FragColor=vec4(.19,.08,.02,.68*exp(-19.*dot(v-.5,v-.5)));}'}))
 shade.rotation.x=-pi/2;shade.castShadow=false
-let race=null,blocked=true,runTime=0
+let exitMark=null,race=null,blocked=true,runTime=0
 let x=0,s=0,vx=0,vs=0,shots=0,over=false,rolling=false,won=false,drag=null,crossed=false,autoFollow=true
 const msg=$('#msg'),view=$('#view')
 function size(){cam.aspect=innerWidth/innerHeight;cam.fov=cam.aspect<1?77:53;cam.updateProjectionMatrix();ren.setSize(innerWidth,innerHeight);$('#quality').textContent=lite?'Low FX':'High FX'
@@ -295,7 +309,7 @@ $('#flick').onclick=()=>mode(false)
 mode(false)
 function target(){
  const p=marble.position.clone().project(cam)
- return [(1+p.x)*innerWidth/2,(1-p.y)*innerHeight/2,Math.max(39,innerHeight*R/(cam.position.distanceTo(marble.position)*2*Math.tan(cam.fov*pi/360))+14)]
+ return [(1+p.x)*innerWidth/2,(1-p.y)*innerHeight/2,1.4*Math.max(39,innerHeight*R/(cam.position.distanceTo(marble.position)*2*Math.tan(cam.fov*pi/360))+14)]
 }
 function cue(){
  ring.hidden=blocked||shiftPointer!==null||orbit||rolling||won
@@ -344,6 +358,18 @@ canvas.onpointerup=e=>{
 const rollingSurface=(x,s)=>rise(s)+bankHeight(x,s)
 function physics(dt){
  const speed=hypot(vx,vs)
+ if(exitMark){
+  // Let the player see the overshoot, but recover at the crossing point.
+  const step=Math.min(dt,exitMark.left)
+  x+=vx*step;s+=vs*step
+  vx*=1-1.6*step;vs*=1-1.6*step
+  marble.rotateOnWorldAxis(new V(-vs,0,-vx).normalize(),speed*step/R)
+  exitMark.left-=step
+  if(exitMark.left<=0){
+   rolling=false;vx=vs=0;penalty()
+  }
+  return
+ }
  const motion=roll(x,s,vx,vs,rollingSurface,dt)
  vx=motion.vx;vs=motion.vs
  const turn=grooves.angle(x,s,vx,vs,dt)
@@ -365,14 +391,17 @@ function physics(dt){
  const bouncedBack=crossed&&s<FINISH
  if(bouncedBack)s=FINISH
  runTime+=dt
- const contact=bankContact(x,s,vx,vs)
- if(contact&&!contact.outside){if(contact.impact>.42)audio.impact("bank",contact.impact/5);x=contact.x;vx=contact.vx;vs=contact.vs}
- const outside=contact?.outside||s< -1.5
- if(s>11.85&&s<14.12&&abs(x-X)>1.09){
-  if(s-vs*dt<=11.85){s=11.84;vs=-abs(vs)*.34}
-  else{x=X+Math.sign(x-X)*1.09;vx*=-.42}
+ const contact=archContact(x,s,vx,vs,dt)
+ if(contact){
+  if(contact.impact>.3)audio.impact('bank',contact.impact/4)
+  x=contact.x;s=contact.s;vx=contact.vx;vs=contact.vs
  }
- if(outside||bouncedBack||motion.rest||runTime>16){
+ const outside=overCrest(x,s)||s< -1.5
+ if(outside&&!crossed&&s>=0){
+  exitMark={x,s,left:Math.min(.35,1.4/Math.max(.1,speed))}
+  return
+ }
+ if(outside||bouncedBack||motion.rest||(contact&&hypot(vx,vs)<.18)||runTime>16){
   rolling=false;vx=vs=0
   if(outside&&!crossed)penalty()
   else land()
@@ -474,7 +503,7 @@ function board(){
 }
 function complete(choice){
  const p=active()
- settle(race,x,s,choice);x=p.x;s=p.s;place(null)
+ settle(race,exitMark?.x??x,exitMark?.s??s,choice);exitMark=null;x=p.x;s=p.s;place(null)
  const skipped=advance(race)
  if(race.ended)prize()
  if(countPlayers===1){

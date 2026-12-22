@@ -1,18 +1,19 @@
 import {center,width} from './race.mjs'
 
-// The bank runs along a curve. Only motion across its crest can carry
-// a marble out. Preserve the speed along the bend on grazing contact.
-export function bankContact(x,s,vx,vs){
- const side=Math.sign(x-center(s))
- const edge=width(s)+.31
- if(Math.abs(x-center(s))<=edge)return null
- const slope=(center(s+.05)-center(s-.05)+side*(width(s+.05)-width(s-.05)))/.1
- const nx=side/Math.hypot(1,slope),ns=-slope*nx
- const outward=Math.max(0,vx*nx+vs*ns)
- const crest=side<0?.64:1.15
- const escape=Math.sqrt(2*22*(crest+.13*Math.sin(s*1.4)))
- if(side<0&&outward>escape)return {outside:true}
- return {outside:false,x:center(s)+side*edge,vx:(vx-1.18*outward*nx)*.92,vs:(vs-1.18*outward*ns)*.92,impact:outward}
+// The crest is a physical location, never a reflecting wall. Gravity
+// and friction decide whether a shot reaches the far side.
+export function overCrest(x,s){
+ return Math.abs(x-center(s))>width(s)+.79
+}
+
+// Remove all velocity into the sand. A grazing hit can slide along it.
+export function archContact(x,s,vx,vs,dt){
+ const offset=x-center(13)
+ if(s<=11.85||s>=14.12||Math.abs(offset)<=1.09)return null
+ const oldS=s-vs*dt
+ if(oldS<=11.85||oldS>=14.12)
+  return {x,s:oldS<=11.85?11.849:14.121,vx:vx*.32,vs:0,impact:Math.abs(vs)}
+ return {x:center(13)+Math.sign(offset)*1.089,s,vx:0,vs:vs*.42,impact:Math.abs(vx)}
 }
 
 // Resolve gravity before friction so a marble can roll back through zero.
@@ -30,8 +31,13 @@ export function roll(x,s,vx,vs,height,dt){
  const apron=s>13&&s<24
  const resistance=apron ? .22 : 1.52
  const bank=bankHeight(x,s)
- const drag=resistance+speed*(apron ? .53 : .1)+Math.min(1,Math.max(0,bank-.09)*3)*(.8+speed*.23)
+ const onBank=Math.min(1,Math.max(0,bank-.09)*3)
+ const drag=resistance+speed*(apron ? .53 : .1)+onBank*(.8+speed*.42)
  vx+=ax*dt;vs+=as*dt
- const scale=Math.max(0,1-drag*dt/(Math.hypot(vx,vs)||1))
+ const next=Math.hypot(vx,vs)
+ // No gain on an ascending bank, even where the course itself descends.
+ const climbing=onBank>0&&bankHeight(x+vx*dt,s+vs*dt)>bank
+ const limit=climbing?Math.min(speed,next):next
+ const scale=Math.max(0,limit-drag*dt)/(next||1)
  return {vx:vx*scale,vs:vs*scale,rest:speed<.075&&Math.hypot(ax,as)<=resistance+.035}
 }

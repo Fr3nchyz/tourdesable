@@ -6,7 +6,7 @@ const {chromium}=require('playwright')
   const page=await browser.newPage()
   await page.addScriptTag({content:fs.readFileSync('coast.mjs','utf8').replace('export function coast','window.coast=function coast')})
   const levels=await page.evaluate(async()=>{
-   async function render(speed,event,mute){
+   async function render(speed,event,mute,off=[]){
     let ctx
     window.AudioContext=function(){
      ctx=new OfflineAudioContext(1,48000,48000)
@@ -15,10 +15,11 @@ const {chromium}=require('playwright')
     }
     const button=document.createElement('button')
     const sound=window.coast(button)
+    for(const key of off)sound.setLevel(key,0)
     sound.start();sound.update(speed)
     if(event==='finish')sound.finish()
     else if(event)sound.impact(event)
-    if(mute)button.click()
+    if(mute)sound.toggle()
     const samples=(await ctx.startRendering()).getChannelData(0)
     let peak=0,total=0
     for(let i=0;i<samples.length;i++){
@@ -26,6 +27,10 @@ const {chromium}=require('playwright')
      if(i>24000)total+=samples[i]**2
     }
     return {peak,rms:Math.sqrt(total/24000)}
+   }
+   for(const [speed,event,off] of [[0,null,['ambience']],[6,'rider',['effects','ambience']],[0,'finish',['music','ambience']]]){
+    const silent=await render(speed,event,false,off)
+    if(silent.peak>.00001)throw Error('Mixer leaked '+off)
    }
    return {sea:await render(0),roll:await render(7),rider:await render(0,'rider'),flick:await render(0,'flick'),bank:await render(0,'bank'),finish:await render(0,'finish'),mute:await render(7,'',true)}
   })

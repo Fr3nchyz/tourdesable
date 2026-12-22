@@ -16,7 +16,15 @@ header,footer{position:fixed;z-index:2;left:0;right:0;display:flex;align-items:c
 #panel.finish h1{font-size:30px;overflow-wrap:anywhere}
 @media(max-width:760px){#panel.finish{width:92vw;top:auto;bottom:1vh;transform:none;max-height:44dvh;padding:14px}#panel.finish h1{font-size:23px}#sound{top:57px}body:has(#panel:not([hidden]):not(.finish)) #sound{top:3px;right:4px;padding:5px 9px}}
 @media(max-width:760px){#panel.finish{max-height:53dvh}#panel.finish .row{margin:4px 0;font-size:13px}#panel.finish .bar{height:2px;margin:0 0 4px}#panel.finish button{padding:8px 11px;width:auto;margin-right:5px}}
-</style><button id="sound" aria-pressed="true">Sound on</button><button id="skip" hidden>Skip flyover →</button>
+#mixer{position:fixed;z-index:8;right:2vw;top:min(116px,22vh);width:min(295px,96vw);padding:16px;background:#0c3435fa;box-shadow:0 8px 26px #3213;border-radius:18px;max-height:72dvh;overflow:auto}
+#mixer label{display:grid;grid-template-columns:86px 1fr 40px;align-items:center;font-size:13px;margin:10px 0}#mixer input{width:100%;padding:0;accent-color:#ffda80}#mixer span{text-align:right}#mute{width:100%;margin-top:6px}
+@media(max-height:460px){#mixer{top:36px;right:16vw}}
+</style><button id="sound" aria-expanded="false" aria-controls="mixer">Audio</button>
+<section id="mixer" hidden><small>Sound mix</small>
+<label>Ambience<input type="range" id="ambience" value="100"><span>100%</span></label>
+<label>Marble & FX<input type="range" id="effects" value="100"><span>100%</span></label>
+<label>Music<input type="range" id="music" value="100"><span>100%</span></label>
+<button id="mute">Mute all</button></section><button id="skip" hidden>Skip flyover →</button>
 <div id="ring"></div><header hidden><div><small id="stage"></small><h2 id="rider"></h2><div id="progress"><div id="fill"></div></div></div><output>Loading…</output></header>
 <div id="msg"></div><footer hidden><span id="tip"></span><nav><button id="flick">Flick</button><button id="orbit">Camera</button><button id="view">Overhead</button><button id="quality">High FX</button><button id="reset">Race menu</button></nav></footer>
 <section id="panel" aria-live="polite"></section>

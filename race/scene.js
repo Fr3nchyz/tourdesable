@@ -400,6 +400,7 @@ function target(){
  return [(1+p.x)*innerWidth/2,(1-p.y)*innerHeight/2,1.4*Math.max(39,innerHeight*R/(cam.position.distanceTo(marble.position)*2*Math.tan(cam.fov*pi/360))+14)]
 }
 function cue(){
+ $('#settle').hidden=!canSkipShot()
  ring.hidden=blocked||shiftPointer!==null||orbit||rolling||won
  if(ring.hidden)return
  const [cx,cy,r]=target()
@@ -705,10 +706,27 @@ function flyover(){
  place(null)
  $('#skip').onclick=endFly
 }
+function canSkipShot(){
+ return countPlayers===1&&(rolling||!!placing)
+}
+function skipShot(){
+ if(!canSkipShot())return
+ // Use the normal fixed step through rest or runoff, including every groove.
+ // The 16-second physics timeout plus runoff fits inside this safety bound.
+ for(let i=0;rolling&&i<2550;i++)physics(1/150)
+ if(placing)placementFrame(placing.time+800)
+ grainsFlying.length=0
+ audio.update(0)
+ if(exitMark){updateBall();frame(true)}
+ cue()
+}
+$('#settle').onclick=skipShot
 window.addEventListener('keydown',e=>{
- if(!fly||e.code!=='Space'||e.repeat||!mixer.hidden||e.target===$('#sound'))return
+ if(e.code!=='Space'||!mixer.hidden||e.target===$('#sound')||(!fly&&!canSkipShot()))return
  e.preventDefault()
- endFly()
+ if(e.repeat)return
+ if(fly)endFly()
+ else skipShot()
 })
 function endFly(){
  fly=null;$('#skip').hidden=true;begin()

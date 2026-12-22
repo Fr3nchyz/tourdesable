@@ -19,16 +19,24 @@ try{
  await page.keyboard.down('Shift');await page.mouse.move(525,470);await page.mouse.down();await page.mouse.move(635,450,{steps:6});await page.mouse.up();await page.keyboard.up('Shift')
  if(await page.locator('#view').innerText()!=='Recenter'||await page.locator('#flick').getAttribute('aria-pressed')!=='true')throw Error('Shift orbit failed')
  await page.click('#view')
- async function flick(dx,dy){await page.locator("#ring").waitFor();await page.waitForTimeout(350)
+ async function flick(dx,dy,skip=false){await page.locator("#ring").waitFor();await page.waitForTimeout(350)
  await page.evaluate(([dx,dy])=>{const c=document.querySelector('canvas'),r=document.querySelector('#ring').getBoundingClientRect();let t=performance.now();c.setPointerCapture=()=>{};for(let [type,f] of [['pointerdown',0],['pointermove',.5],['pointerup',1]]){let e=new PointerEvent(type,{pointerId:1,clientX:r.x+r.width/2+dx*f,clientY:r.y+r.height/2+dy*f});Object.defineProperty(e,'timeStamp',{value:t+f*85});c.dispatchEvent(e)}},[dx,dy])
+ if(skip){
+  await page.keyboard.press('Space')
+  await page.locator('#settle').waitFor({state:'hidden',timeout:1500})
+  return
+ }
  await page.locator('#panel').waitFor();console.log(await page.locator('#panel').innerText())
  }
  await flick(-7,-84);await shot('handoff');await page.click('#next')
  await flick(160,0);await page.click('#back');await page.click('#next');await shot('second')
  await page.click('#reset');await page.click('#leave');await page.click('#continue')
  await page.selectOption('#count','1');await page.click('#start');await page.click('#skip')
- await flick(0,140);await page.click('#edge');await page.locator('#ring').waitFor()
+ await flick(0,140,true);await page.click('#edge');await page.locator('#ring').waitFor()
  if(!(await page.locator('#stage').innerText()).toLowerCase().includes('stroke 3'))throw Error('solo edge penalty')
  await shot('solo')
+ await flick(0,-64,true)
+ await page.locator('#ring').waitFor({timeout:1500})
+ if(!(await page.locator('#stage').innerText()).toLowerCase().includes('stroke 4'))throw Error('skip should advance exactly once')
 }finally{await b.close()}
 })()

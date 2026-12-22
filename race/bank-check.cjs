@@ -25,6 +25,22 @@ window.measure=()=>{
   lines.push(s-20)
   placing=null;blocked=false
  }
+ for(const [d,lane,pace] of [[20,1.49,6],[20,-.76,6],[37,center(37),1],[0,0,-7],[78,0,5]]){
+  const playShot=skip=>{
+   newEvent(false)
+   active().s=d;active().x=lane;begin()
+   vx=0;vs=pace;rolling=true;runTime=0;grooves.launch()
+   for(let i=0;i<12;i++)physics(1/150)
+   if(skip)document.querySelector('#settle').click()
+   else{
+    for(let i=0;i<2550&&rolling;i++)physics(1/150)
+    if(placing)placementFrame(placing.time+800)
+   }
+   if(placing||rolling)throw Error('shot unresolved')
+   return JSON.stringify([x,s,race.players,race.round,race.ended,exitMark])
+  }
+  if(playShot(false)!==playShot(true))throw Error('skip changed result at '+d)
+ }
  return {peak,run,fast,lines}
 }
 `

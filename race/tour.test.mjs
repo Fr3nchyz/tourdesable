@@ -63,12 +63,44 @@ test('tower hits absorb forward speed and the opposite lane stays clear',()=>{
  assert.equal(archContact(x+1,14,0,6,.01),null)
  assert.equal(archContact(x-1.18,14,0,6,.01).vs,0)
 })
-test('the port rewards the wet centre and the bucket punishes missed lines',async()=>{
+test('the port slows the wet centre and the bucket punishes missed lines',async()=>{
  const {roll}=await import('./sand.mjs')
  const speed=x=>roll(x,22,0,5,()=>0,.01).vs
  useCourse(3)
- assert.ok(speed(center(22))>speed(center(22)+1.65))
+ assert.ok(speed(center(22))<speed(center(22)+1.65))
  useCourse(2)
  assert.ok(speed(1.49)>speed(-2.8))
  assert.ok(speed(-2.8)>speed(1.96))
+})
+
+test('the bunker drops below the shoulder but leaves both clean lines level',async()=>{
+ const {bunker}=await import('./race.mjs')
+ useCourse(2)
+ assert.equal(bunker(1.49,24),0)
+ assert.equal(bunker(-2.8,24),0)
+ assert.equal(bunker(3,24),.21)
+ assert.equal(bunker(3,31),0)
+ useCourse(0)
+ assert.equal(bunker(3,24),0)
+})
+test('only powerful flicks trade accuracy for range',async()=>{
+ const {flickPower,roll}=await import('./sand.mjs')
+ assert.deepEqual(flickPower(7,1),{speed:7,angle:0})
+ const max=flickPower(20,1)
+ assert.ok(max.angle>0&&max.angle<=Math.PI/72)
+ assert.equal(flickPower(20,-1).angle,-max.angle)
+ function distance(v,x,s){
+  let d=0
+  for(let i=0;v>.01&&i<2000;i++){
+   v=roll(x,s,0,v,()=>0,1/150).vs
+   d+=v/150
+  }
+  return d
+ }
+ useCourse(2)
+ const gain=distance(max.speed,0,18)/distance(8.6,0,18)
+ assert.ok(gain>1.2&&gain<1.4)
+ useCourse(3)
+ const ratio=distance(6,2,14)/distance(6,3.7,14)
+ assert.ok(ratio>.59&&ratio<.8)
 })

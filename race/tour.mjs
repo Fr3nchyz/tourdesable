@@ -2,7 +2,7 @@ export const routes=[
  {name:'Trez-Hir',hint:'Castle gate · A winding coastal sprint'},
  {name:'Les Dunes',hint:'Rolling hills · Loose sand · One sweeping bank'},
  {name:'La Plage',hint:'Bucket shortcut · Scallop bend · Pinwheels'},
- {name:'Le Port',hint:'Wet sand · Fast channels by the lighthouse'},
+ {name:'Le Port',hint:'Wet sand · Slow channels by the lighthouse'},
  {name:'Le Fort',hint:'Sand towers · Slalom to the summit'}
 ]
 export function itinerary(first,count){

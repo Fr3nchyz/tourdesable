@@ -52,7 +52,7 @@ export function roll(x,s,vx,vs,height,dt){
  const speed=Math.hypot(vx,vs)
  const apron=course===0&&s>13&&s<24
  const express=course===2&&s>20&&s<30&&Math.abs(x-1.49)<.28
- const resistance=(apron ? .22 : express ? .28 : 1.52)-1.14*wet(x,s)+loose(x,s)*(course===2?9:4.5)
+ const resistance=(apron ? .22 : express ? .28 : 1.52)+1.26*wet(x,s)+loose(x,s)*(course===2?9:4.5)
  const bank=bankHeight(x,s)
  const onBank=Math.min(1,Math.max(0,bank-.09)*3)
  const drag=resistance+speed*(apron ? .53 : .1)+onBank*(.8+speed*.42)
@@ -79,4 +79,11 @@ export function surfaceStep(height,x,s,dx,ds){
   else lo=f
  }
  return lo
+}
+
+// Reserve the top of the gesture range for power shots.
+export function flickPower(raw,scatter){
+ const base=Math.min(8.6,raw)
+ const boost=Math.max(0,(base-7)/1.6)**2
+ return {speed:base+1.45*boost,angle:scatter*boost*Math.PI/72}
 }

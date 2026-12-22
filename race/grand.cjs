@@ -1,7 +1,7 @@
 module.exports=async function grand(page){
  page.setDefaultTimeout(20000)
  await page.emulateMedia({reducedMotion:'reduce'})
- for(const [id,d] of [[1,0],[1,12],[1,38],[1,55],[2,0],[3,12],[4,30],[2,16],[2,39],[2,60]]){
+ for(const [id,d] of [[1,0],[1,12],[1,38],[1,55],[2,0],[3,12],[3,71],[4,71],[4,30],[2,16],[2,39],[2,60]]){
   await page.evaluate(v=>window.atStage(v),[id,d])
   await page.waitForTimeout(400)
   await page.screenshot({path:'captures/view'+id+'-'+d+'.png'})

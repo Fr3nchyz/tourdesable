@@ -1,7 +1,7 @@
 import {coast} from './coast.mjs'
-import {overCrest,archContact,roll,bankHeight,surfaceStep} from './sand.mjs'
+import {flickPower,overCrest,archContact,roll,bankHeight,surfaceStep} from './sand.mjs'
 import {routes,itinerary,award} from "./tour.mjs"
-import {wet,towers,course,useCourse,loose,trap,wall,center,width,rise,FINISH,createRace,advance,settle,ranks,score,section,sections} from './race.mjs'
+import {bunker,wet,towers,course,useCourse,loose,trap,wall,center,width,rise,FINISH,createRace,advance,settle,ranks,score,section,sections} from './race.mjs'
 import {grooveSteering} from './grooves.mjs'
 import * as T from 'three'
 import {OrbitControls} from 'three/examples/jsm/controls/OrbitControls.js'
@@ -56,7 +56,7 @@ function height(x,s){
  const d=x-center(s),u=abs(d),w=width(s),t=u-w
  const rough=sin(x*7+s*5)*.052+sin(x*17-s*11+sin(s*6)*2)*.027+cos(s*22+x*19+sin(x*7+s*4)*3)*.018
  const bank=smooth((t+.48+.09*sin(s*2+d))/1.22)*(1-smooth((t-1.1)/3))
- const floor=rise(s)*(1-smooth((t-1)/6))+.12*(Math.min(u/w,1)**2)+bank*wall(x,s)*(1+.065*sin(s*1.4)+rough*.32)+rough*.022-.6*smooth((t-2)/4)
+ const floor=rise(s)-bunker(x,s)*(1-smooth((t-1)/6))+.12*(Math.min(u/w,1)**2)+bank*wall(x,s)*(1+.065*sin(s*1.4)+rough*.32)+rough*.022-.6*smooth((t-2)/4)
  // Blend the outer shoulders down to a fixed irregular shoreline.
  const shore=8.55+1.15*sin(.41*s+Math.sign(d))+.64*sin(.89*s-.29*d)+.17*cos(s*2.2+x)
  const beach=smooth((u-4.9)/2.25)
@@ -291,6 +291,11 @@ function loadCourse(id){
  if(!propGroups[id])courseProps()
  propGroups.forEach((group,i)=>group.visible=i===id)
  shellGroup.visible=id===0||id===2
+ for(const spectator of crowd){
+  const {d,k,fan}=spectator,x=center(d)+k*(width(d)+1.1)
+  spectator.y=height(x,d)
+  fan.position.set(x,spectator.y,-d)
+ }
  for(const o of shellGroup.children){
   const {s,k}=o.userData,x=center(s)+k*(width(s)+.27)
   o.position.set(x,height(x,s)-.15,-s)
@@ -309,7 +314,10 @@ function rake(){
  if(course===2||course===3)for(let i=0;i<pos.count;i++){
   const x=pos.getX(i),d=-pos.getZ(i),v=wet(x,d),l=loose(x,d)
   if(v)tint.setXYZ(i,1-.67*v,1-.36*v,1+.06*v)
-  if(l)tint.setXYZ(i,1+.12*l,1-.48*l,1-.69*l)
+  if(l){
+   const grit=course===2?.12*l*sin(33*x+17*d)*cos(36*d):0
+   tint.setXYZ(i,1+.12*l+grit,1-.48*l+grit,1-.69*l+grit)
+  }
  }
  if(course===1)for(let i=0;i<pos.count;i++){
   const v=loose(pos.getX(i),-pos.getZ(i))
@@ -429,13 +437,15 @@ canvas.onpointerup=e=>{
  if(blocked||drag?.id!==e.pointerId)return
  let a=drag.samples.find(p=>p.t>=e.timeStamp-105)||drag.samples.at(-1)
  cancel()
- let dx=e.clientX-a.x,dy=a.y-e.clientY,len=hypot(dx,dy),speed=Math.min(8.6,len/Math.max(28,e.timeStamp-a.t)*5.7)
+ const sx=e.clientX-a.x,sy=a.y-e.clientY,len=hypot(sx,sy)
+ const {speed,angle}=flickPower(len/Math.max(28,e.timeStamp-a.t)*5.7,Math.random()*2-1)
+ const dx=sx*cos(angle)+sy*sin(angle),dy=sy*cos(angle)-sx*sin(angle)
  if(len<6||speed<.6){msg.textContent='Try a quicker flick';return}
  const right=new V().setFromMatrixColumn(cam.matrixWorld,0)
  vx=(dx*right.x+dy*right.z)*speed/len;vs=(dy*right.x-dx*right.z)*speed/len
  audio.impact("flick",.4+speed/14);runTime=stillTime=0;grooves.launch();crossed=false;rolling=true;autoFollow=true;view.textContent=over?'Marble view':'Overhead';shots++
 }
-const rollingSurface=(x,s)=>rise(s)+bankHeight(x,s)
+const rollingSurface=(x,s)=>rise(s)+bankHeight(x,s)-bunker(x,s)
 let stillTime=0
 function physics(dt){
  const oldX=x,oldS=s
@@ -510,7 +520,8 @@ function loop(now){
  if(placing)placementFrame(now)
  for(const {fan,arm,y,k,d} of crowd){
   const cheer=!lowMotion&&s>67&&abs(s-d)<12
-  fan.position.y=y+(cheer?.12*Math.max(0,sin(now*.009+d*2+k)):0)
+  fan.position.y=y-.09
+  fan.rotation.z=cheer?.1*sin(now*.009+d*2+k):0
   arm.rotation.z=cheer?k*(.56*sin(now*.013+d)-.32):0
  }
  sun.position.set(x-12,10+rise(s),-s-12);sun.target.position.set(x,rise(s),-s-5)
@@ -694,6 +705,11 @@ function flyover(){
  place(null)
  $('#skip').onclick=endFly
 }
+window.addEventListener('keydown',e=>{
+ if(!fly||e.code!=='Space'||e.repeat||!mixer.hidden||e.target===$('#sound'))return
+ e.preventDefault()
+ endFly()
+})
 function endFly(){
  fly=null;$('#skip').hidden=true;begin()
 }
@@ -802,6 +818,19 @@ function beachToys(props){
  }
  rod(cream,[bucketX,2.4,-24.1],[bucketX,3,-24.1],.05,bucket)
  sign('← Large    •    Précision →',bucketX,3.22,-24,3.9,bucket)
+ // Scattered clumps give the depressed sand a coarse surface.
+ const flecks=new T.InstancedMesh(new T.IcosahedronGeometry(1,0),cream,460)
+ flecks.count=0
+ const transform=new T.Matrix4()
+ for(let i=0;i<460;i++){
+  const d=20+(i*.618034%1)*10,x=.42+(i*.414214%1)*3.46
+  if(bunker(x,d)<.036||hypot(x+.76,d-24)<1.48)continue
+  const r=.025+.028*(i*.73205%1)
+  transform.makeScale(r,r*.65,r).setPosition(x,height(x,d),-d)
+  flecks.setMatrixAt(flecks.count,transform)
+  flecks.setColorAt(flecks.count++,(i%4?masonry:gold).color)
+ }
+ props.add(flecks)
  for(let i=0;i<9;i++){
   const d=20+i
   for(const x of [1.19,1.79])egg(gold,x,height(x,d)+.008,-d,.084,.025,.084,props)

@@ -15,7 +15,7 @@ try{
  await page.locator('#panel input').first().fill('Amaury');await page.locator('#panel input').last().fill('Frank')
  await page.setViewportSize({width:810,height:850})
  await page.click('#start');await page.waitForTimeout(1700);await shot('flyover')
- await page.click('#skip');await page.click('#sound');await page.locator("#effects").press("ArrowLeft");await page.click('#mute');await page.click('#mute');await shot('mix');await page.click('#sound');await page.waitForTimeout(600);await shot('start')
+ await page.keyboard.press('Space');await page.locator('#ring').waitFor({timeout:2000});await page.click('#sound');await page.locator("#effects").press("ArrowLeft");await page.click('#mute');await page.click('#mute');await shot('mix');await page.click('#sound');await page.waitForTimeout(600);await shot('start')
  await page.keyboard.down('Shift');await page.mouse.move(525,470);await page.mouse.down();await page.mouse.move(635,450,{steps:6});await page.mouse.up();await page.keyboard.up('Shift')
  if(await page.locator('#view').innerText()!=='Recenter'||await page.locator('#flick').getAttribute('aria-pressed')!=='true')throw Error('Shift orbit failed')
  await page.click('#view')

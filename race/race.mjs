@@ -21,14 +21,14 @@ export function center(s){
  }
  return 0
 }
-const coastRise=s=>.42*smooth(s/5)+1.15*smooth((s-5)/8)-.95*smooth((s-13.3)/10)+2.6*smooth((s-32)/15)-3.05*smooth((s-48)/9)
+const coastRise=s=>.42*smooth(s/5)+1.15*smooth((s-5)/8)-1.18*smooth((s-13.3)/10)+.23*smooth((s-24)/8)+2.6*smooth((s-32)/15)-3.05*smooth((s-48)/9)
 const coastWidth=s=>2.58+.21*Math.cos(s*.7)-.6*smooth((s-8)/4)+.57*smooth((s-15)/5)+.85*smooth((s-67)/8)
 const hump=(s,a,b,c)=>smooth((s-a)/(b-a))-smooth((s-b)/(c-b))
 export function rise(s){
  if(course===3)return .65*hump(s,0,10,23)+.85*hump(s,27,38,50)+.17*smooth((s-68)/10)
- if(course===4)return 1.2*smooth(s/12)+1.15*smooth((s-20)/12)+1.25*smooth((s-40)/12)-3.43*smooth((s-61)/16)
+ if(course===4)return 1.2*smooth(s/12)+1.15*smooth((s-20)/12)+1.25*smooth((s-40)/12)-3.43*smooth((s-62)/13)
  if(course===0)return coastRise(s)
- if(course===1)return .63*hump(s,0,4,8)+.98*hump(s,8,12,16)+1.31*hump(s,16,20,24)+2.14*hump(s,24,37,57)+.95*hump(s,57,63,69)+.17*smooth((s-69)/9)
+ if(course===1)return .78*hump(s,0,4,8)+1.2*hump(s,8,12,16)+1.58*hump(s,16,20,24)+2.14*hump(s,24,37,57)+.95*hump(s,57,63,69)+.17*smooth((s-69)/9)
  return .75*hump(s,0,7,16)+1.6*hump(s,31,41,55)+.74*hump(s,56,63,72)+.17*smooth((s-72)/6)
 }
 export function width(s){
@@ -46,12 +46,12 @@ export function wet(x,s){
 export function loose(x,s){
  if(course===2&&s>19&&s<31&&x>.22){
   const edge=Math.abs(x-1.49)
-  return smooth((edge-.28)/.16)*smooth((s-19)/2)*smooth((31-s)/2)
+  return smooth((x-.22)/.25)*smooth((edge-.28)/.16)*smooth((s-19)/2)*smooth((31-s)/2)
  }
  return trap(s)*smooth((x-center(s)-width(s)+1.05)/.8)}
 export function wall(x,s){
  if(x<=center(s))return course===2?.88:.64
- return 1.15*(1-trap(s))+(course===1?.8*hump(s,35,43,52):0)
+ return 1.15*(1-trap(s))+(course===1?hump(s,35,43,52):0)
 }
 export function createRace(players){
  return {round:1,index:0,final:false,ended:false,players:players.map((p,i)=>({...p,x:(i-(players.length-1)/2)*.84,s:0,skip:false,shots:0}))}
@@ -82,4 +82,11 @@ export function advance(r){
   if(!p.skip)return skipped
   p.skip=false;skipped.push(p.name)
  }while(true)
+}
+
+// Keep the gold lane level, then round the lip down into loose sand.
+export function bunker(x,s){
+ if(course!==2)return 0
+ const edge=Math.abs(x-1.49)
+ return .21*smooth((edge-.29)/.58)*smooth((x-.22)/.5)*smooth((s-19)/2)*smooth((31-s)/2)*smooth((width(s)-x)/.8)
 }

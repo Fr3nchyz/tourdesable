@@ -1,7 +1,7 @@
 import {coast} from './coast.mjs'
 import {overCrest,archContact,roll,bankHeight,surfaceStep} from './sand.mjs'
 import {routes,itinerary,award} from "./tour.mjs"
-import {course,useCourse,loose,trap,wall,center,width,rise,FINISH,createRace,advance,settle,ranks,score,section,sections} from './race.mjs'
+import {wet,towers,course,useCourse,loose,trap,wall,center,width,rise,FINISH,createRace,advance,settle,ranks,score,section,sections} from './race.mjs'
 import {grooveSteering} from './grooves.mjs'
 import * as T from 'three'
 import {OrbitControls} from 'three/examples/jsm/controls/OrbitControls.js'
@@ -202,6 +202,8 @@ for(let d=19;d<83;d+=3.6){
  mesh(new T.CircleGeometry(.28,3),k>0?red:gold,x+.14,y+1.03,-d,props)
 }
  sign('ARRIVÉE   •   '+routes[course].name.toUpperCase(),0,3.82,-80,7.2,props)
+ if(course===3)harbour(props)
+ if(course===4)fortress(props)
  if(course===2)beachToys(props)
  if(course===1)duneMarkers(props)
 }
@@ -236,7 +238,7 @@ const shellMat=mat(0xffd3b3,{side:T.DoubleSide})
 for(const [s,k] of [[.3,1],[1.8,-1],[3.8,1],[5,-1],[8,1],[9,-1],[11,1]]){
  let x=center(s)+k*(width(s)+.27)
  let o=surface(55,10,(u,v)=>{let a=(u-.5)*1.85,r=(v+.13)*(.49+.018*cos(60*u));return [sin(a)*r,cos(a)*r,.11*sin(pi*v)+.022*cos(60*u)*v]},shellMat,shellGroup)
- o.position.set(x,height(x,s)-.09,-s);o.rotation.y=-k*1.05;o.rotation.x=-.45
+ o.userData={s,k};o.position.set(x,height(x,s)-.15,-s);o.rotation.y=-k*1.05;o.rotation.x=-.45
 }
 const umbrella=new T.Group();scene.add(umbrella)
 rod(cream,[0,-1,0],[0,2.85,0],.045,umbrella)
@@ -288,7 +290,12 @@ function loadCourse(id){
  seedSand()
  if(!propGroups[id])courseProps()
  propGroups.forEach((group,i)=>group.visible=i===id)
- shellGroup.visible=id!==1;umbrella.visible=id!==1
+ shellGroup.visible=id===0||id===2
+ for(const o of shellGroup.children){
+  const {s,k}=o.userData,x=center(s)+k*(width(s)+.27)
+  o.position.set(x,height(x,s)-.15,-s)
+ }
+ umbrella.visible=shellGroup.visible
  const profile=Array.from({length:81},(_,d)=>d*4+','+(25-rise(d)*6)).join(' ')
  $('#profile polyline').setAttribute('points',profile)
  $('#profile polygon').setAttribute('points','0,28 '+profile+' 320,28')
@@ -298,6 +305,11 @@ function rake(){
  for(let k of [-1,1])for(let t=-3;t<101;t+=.045){
   const d=k<0?-1.36+.22*sin(t*1.3):1.09+.32*cos(t*.83)
   carve(center(t)+d,t,.24,.036+.009*sin(3*t))
+ }
+ if(course===2||course===3)for(let i=0;i<pos.count;i++){
+  const x=pos.getX(i),d=-pos.getZ(i),v=wet(x,d),l=loose(x,d)
+  if(v)tint.setXYZ(i,1-.67*v,1-.36*v,1+.06*v)
+  if(l)tint.setXYZ(i,1+.12*l,1-.48*l,1-.69*l)
  }
  if(course===1)for(let i=0;i<pos.count;i++){
   const v=loose(pos.getX(i),-pos.getZ(i))
@@ -517,7 +529,7 @@ requestAnimationFrame(loop)
 const panel=$('#panel')
 const profile=Array.from({length:81},(_,d)=>d*4+','+(25-rise(d)*6)).join(' ')
 $('#progress').insertAdjacentHTML('beforebegin','<svg id="profile" viewBox="0 0 320 28" style="display:block;width:min(40vw,320px)" aria-label="Course elevation"><polygon points="0,28 '+profile+' 320,28" fill="#14383888"/><polyline points="'+profile+'" fill="none" stroke="#fff1ca" stroke-width="1.7"/><circle id="pin" r="3.6" fill="#ffd363" stroke="#392313"/></svg>')
-let best=[Infinity,Infinity,Infinity]
+let best=routes.map(()=>Infinity)
 let first=0,length=1,stageIndex=0,totals={},standings=[],schedule=[0],history=[]
 const stageTitle=()=>routes[course].name+(schedule.length>1?' · '+(stageIndex+1)+'/'+schedule.length:'')
 function jerseys(){
@@ -544,7 +556,7 @@ function choose(){
  marble.visible=shade.visible=true
  const grand=length>1
  schedule=itinerary(first,length)
- const profiles=['0,22 16,13 28,19 44,15 58,4 73,22 91,22','0,22 7,15 13,22 21,12 28,22 40,8 47,22 57,3 72,21 81,14 91,22','0,22 9,13 21,22 34,22 46,8 60,22 71,16 91,22']
+ const profiles=['0,22 16,13 28,19 44,15 58,4 73,22 91,22','0,22 7,15 13,22 21,12 28,22 40,8 47,22 57,3 72,21 81,14 91,22','0,22 9,13 21,22 34,22 46,8 60,22 71,16 91,22','0,22 11,16 26,22 43,14 56,22 91,21','0,22 14,15 23,15 36,9 46,9 59,2 69,2 87,22 91,22']
  show('<small>Bretagne &nbsp; / &nbsp; Family edition</small><h1>Tour de Sable</h1>'+
  '<div id="formats"><button id="single" aria-pressed="'+!grand+'">Single race</button><button id="tour" aria-pressed="'+grand+'">Grand Prix</button></div>'+
  (grand?'<div id="lengths">'+[3,4,5].map(n=>'<button data-length="'+n+'" aria-pressed="'+(length===n)+'">'+n+' stages</button>').join('')+'</div>':'')+
@@ -585,7 +597,7 @@ function start(intro=false){
  race=createRace(roster.slice(0,countPlayers).map(p=>({...p,name:p.name.trim()||kits[p.kit][0]})))
  for(let i=0;i<stageIndex%countPlayers;i++)race.players.push(race.players.shift())
  race.players.forEach((p,i)=>p.x=(i-(countPlayers-1)/2)*.84)
- rake();grainsFlying=[];won=false;rolling=false;vx=vs=0;if(intro===true)flyover();else begin()
+ rake();exitMark=null;placing=null;grainsFlying=[];won=false;rolling=false;vx=vs=0;if(intro===true)flyover();else begin()
 }
 function place(current){
  for(const r of riders)r.p.visible=false
@@ -789,10 +801,10 @@ function beachToys(props){
   egg(cream,bucketX+1.24*sin(a),1.24,-24+1.24*cos(a),.16,.16,.16,bucket)
  }
  rod(cream,[bucketX,2.4,-24.1],[bucketX,3,-24.1],.05,bucket)
- sign('← Large    •    Express →',bucketX,3.22,-24,3.9,bucket)
+ sign('← Large    •    Précision →',bucketX,3.22,-24,3.9,bucket)
  for(let i=0;i<9;i++){
   const d=20+i
-  for(const x of [.86,2.12])egg(gold,x,height(x,d)+.008,-d,.084,.025,.084,props)
+  for(const x of [1.19,1.79])egg(gold,x,height(x,d)+.008,-d,.084,.025,.084,props)
  }
  // Fluted shell rising out of the outside of the turn.
  const coral=mat(0xff9970,{side:T.DoubleSide})
@@ -812,5 +824,40 @@ function beachToys(props){
    mesh(new T.ShapeGeometry(blade),m,0,0,0,fan).rotation.z=pi*i/2
   }
   egg(enamel,0,0,.04,.085,.085,.085,fan)
+ }
+}
+
+function harbour(props){
+ const blue=mat(0x087c93),glow=mat(0xffda73,{emissive:0xffac29})
+ for(const d of [10,15,20,25,38,43,48,53,63,68,73]){
+  for(const side of [-1,1]){
+   const x=center(d)+side*(width(d)+.53),y=height(x,d)
+   const paint=side>0?red:blue
+   cyl(paint,x,y+.15,-d,.22,.34,.6,16,props)
+   cyl(cream,x,y+.47,-d,.18,.22,.16,16,props)
+   egg(paint,x,y+.61,-d,.19,.18,.19,props)
+  }
+ }
+ for(const [d,k] of [[27,1],[52,-1]]){
+  const x=center(d)+k*(width(d)+1),y=height(x,d)
+  for(let i=0;i<6;i++)cyl(i%2?cream:red,x,y-.4+i*.66,-d,.95-.075*i,1.025-.075*i,.665,24,props)
+  cyl(black,x,y+3.3,-d,.79,.68,.15,24,props)
+  cyl(glow,x,y+3.74,-d,.46,.46,.74,12,props)
+  for(let i=0;i<8;i++)cyl(black,x+.46*cos(i*pi/4),y+3.74,-d+.46*sin(i*pi/4),.035,.035,.75,8,props)
+  cyl(red,x,y+4.33,-d,.08,.72,.5,16,props)
+  egg(gold,x,y+4.65,-d,.13,.13,.13,props)
+ }
+}
+function fortress(props){
+ for(const [d,k] of towers){
+  const x=center(d)+k*1.18,y=height(x,d)
+  cyl(masonry,x,y+.39,-d,.78,.98,1.48,28,props)
+  cyl(masonry,x,y+1.15,-d,.88,.83,.23,28,props)
+  for(let i=0;i<10;i++){
+   const a=i*pi/5
+   mesh(new T.BoxGeometry(.27,.32,.24),masonry,x+.73*sin(a),y+1.38,-d+.73*cos(a),props).rotation.y=a
+  }
+  rod(cream,[x,y+1,-d],[x,y+2.46,-d],.035,props)
+  mesh(new T.CircleGeometry(.35,3),k>0?red:gold,x+.18,y+2.26,-d,props)
  }
 }

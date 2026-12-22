@@ -1,10 +1,12 @@
 export const routes=[
  {name:'Trez-Hir',hint:'Castle gate · A winding coastal sprint'},
  {name:'Les Dunes',hint:'Rolling hills · Loose sand · One sweeping bank'},
- {name:'La Plage',hint:'Bucket shortcut · Scallop bend · Pinwheels'}
+ {name:'La Plage',hint:'Bucket shortcut · Scallop bend · Pinwheels'},
+ {name:'Le Port',hint:'Wet sand · Fast channels by the lighthouse'},
+ {name:'Le Fort',hint:'Sand towers · Slalom to the summit'}
 ]
 export function itinerary(first,count){
- return [0,1,2,1,0].slice(0,count).map(i=>(first+i)%3)
+ return Array.from({length:count},(_,i)=>(first+i)%routes.length)
 }
 export function award(players,round,points){
  const solo=players.length===1

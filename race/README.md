@@ -4,9 +4,9 @@ A standalone local race on one screen for one to six riders. Open the built Trez
 
 ## Play
 
-Pick a single circuit or a three-, four- or five-stage Grand Prix. The first three stages cycle through Trez-Hir, Les Dunes and La Plage from your chosen opener. Longer Tours revisit the second course and then the opener. The starting rider rotates. Each rival beaten earns one point per stage. Leaders wear yellow and tied winners share the title. Solo Tours add up strokes.
+Pick a single circuit or a three-, four- or five-stage Grand Prix. The stages cycle through Trez-Hir, Les Dunes, La Plage, Le Port and Le Fort from your chosen opener. A full Tour visits each once. The starting rider rotates. Each rival beaten earns one point per stage. Leaders wear yellow and tied winners share the title. Solo Tours add up strokes.
 
-On Les Dunes, the striped stakes mark loose sand on the right. Save power for the climb into the sweeping turn. On La Plage, take the wide line left of the bucket or thread the gold markers under the handle for a quicker roll.
+On Les Dunes, the striped stakes mark loose sand on the right. Save power for the climb into the sweeping turn. On La Plage, take the wide line left of the bucket or thread the gold markers under the handle for a quicker roll. Orange loose sand slows a miss. At Le Port the wet channel carries speed into the bends. At Le Fort aim around the staggered towers before the long descent.
 
 Choose names and kits. Picking a jersey already in use swaps the two kits. Swipe from the ring toward the course. Release speed determines power. Hold Shift while dragging to orbit temporarily on desktop. In Camera mode, drag to orbit or zoom with the wheel or a pinch. Switch back to Flick to shoot. Overhead frames the local section. Race menu shows the standings.
 

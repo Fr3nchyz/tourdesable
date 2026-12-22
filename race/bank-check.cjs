@@ -17,7 +17,15 @@ window.measure=()=>{
  }
  placing=null;blocked=false
  }
- return {peak,run,fast}
+ const lines=[]
+ for(const lane of [-2.9,1.49,1.96,3]){
+  first=2;length=1;newEvent(false)
+  x=lane;s=20;vx=0;vs=6;rolling=true;runTime=0;grooves.launch()
+  for(let i=0;i<2500&&rolling;i++)physics(1/150)
+  lines.push(s-20)
+  placing=null;blocked=false
+ }
+ return {peak,run,fast,lines}
 }
 `
 const js=es.buildSync({stdin:{contents:fs.readFileSync('scene.js','utf8')+harness,resolveDir:process.cwd()},bundle:true,write:false,loader:{'.png':'dataurl'}}).outputFiles[0].text
@@ -27,6 +35,7 @@ const js=es.buildSync({stdin:{contents:fs.readFileSync('scene.js','utf8')+harnes
  const page=await b.newPage()
  await page.setContent(fs.readFileSync('template.html','utf8'))
  await page.addScriptTag({content:js})
- const result=await page.evaluate(()=>window.measure());console.log(result);require("node:assert")(result.peak<=1.001)
+ const result=await page.evaluate(()=>window.measure());console.log(result);const [wide,clean,miss,bypass]=result.lines
+ require("node:assert")(result.peak<=1.001&&clean>wide&&wide>miss&&wide>bypass)
  }finally{await b.close()}
 })()

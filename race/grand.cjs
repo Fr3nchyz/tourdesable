@@ -1,7 +1,7 @@
 module.exports=async function grand(page){
  page.setDefaultTimeout(20000)
  await page.emulateMedia({reducedMotion:'reduce'})
- for(const [id,d] of [[1,0],[1,12],[1,38],[1,55],[2,16],[2,39],[2,60]]){
+ for(const [id,d] of [[1,0],[1,12],[1,38],[1,55],[2,0],[3,12],[4,30],[2,16],[2,39],[2,60]]){
   await page.evaluate(v=>window.atStage(v),[id,d])
   await page.waitForTimeout(400)
   await page.screenshot({path:'captures/view'+id+'-'+d+'.png'})
@@ -25,7 +25,7 @@ module.exports=async function grand(page){
  await page.click('[data-length="4"]');await page.click('[data-route="2"]')
  await page.click('#continue');await page.selectOption('#count','1');await page.click('#start')
  let strokes=0
- for(const name of ['La Plage','Trez-Hir','Les Dunes','Trez-Hir']){
+ for(const name of ['La Plage','Le Port','Le Fort','Trez-Hir']){
   if(await page.locator('#skip').isVisible())await page.click('#skip')
   const result=await page.evaluate(()=>window.raceStage(1))
   console.log(name,result)

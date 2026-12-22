@@ -4,10 +4,10 @@ import {award,itinerary} from './tour.mjs'
 import {useCourse,center,width,wall,loose} from './race.mjs'
 import {surfaceStep,archContact} from './sand.mjs'
 
-test('each opening circuit rotates through the three stages before return visits',()=>{
- for(let first=0;first<3;first++){
+test('each opening circuit rotates through the five distinct stages',()=>{
+ for(let first=0;first<5;first++){
   assert.deepEqual(itinerary(first,1),[first])
-  const order=[first,(first+1)%3,(first+2)%3,(first+1)%3,first]
+  const order=[first,(first+1)%5,(first+2)%5,(first+3)%5,(first+4)%5]
   for(const length of [3,4,5])assert.deepEqual(itinerary(first,length),order.slice(0,length))
  }
 })
@@ -44,4 +44,31 @@ test('beach shortcut clears the bucket and handle foot',()=>{
  useCourse(2)
  for(const x of [-.5,2.4])assert.ok(archContact(x,24,0,5,.01))
  for(const x of [-2.8,1.5])assert.equal(archContact(x,24,0,5,.01),null)
+})
+
+test('the full championship has five distinct finish lines and no route repeats',()=>{
+ for(let first=0;first<5;first++){
+  const stages=itinerary(first,5)
+  assert.equal(new Set(stages).size,5)
+  for(const id of stages){
+   useCourse(id)
+   assert.equal(center(80),0)
+   assert.ok(width(80)>3)
+  }
+ }
+})
+test('tower hits absorb forward speed and the opposite lane stays clear',()=>{
+ useCourse(4)
+ const x=center(15)
+ assert.equal(archContact(x+1,14,0,6,.01),null)
+ assert.equal(archContact(x-1.18,14,0,6,.01).vs,0)
+})
+test('the port rewards the wet centre and the bucket punishes missed lines',async()=>{
+ const {roll}=await import('./sand.mjs')
+ const speed=x=>roll(x,22,0,5,()=>0,.01).vs
+ useCourse(3)
+ assert.ok(speed(center(22))>speed(center(22)+1.65))
+ useCourse(2)
+ assert.ok(speed(1.49)>speed(-2.8))
+ assert.ok(speed(-2.8)>speed(1.96))
 })

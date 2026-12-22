@@ -1,4 +1,4 @@
-import {center,width,course,wall,loose,trap} from './race.mjs'
+import {towers,wet,center,width,course,wall,loose,trap} from './race.mjs'
 
 // The crest is a physical location, never a reflecting wall. Gravity
 // and friction decide whether a shot reaches the far side.
@@ -8,7 +8,17 @@ export function overCrest(x,s){
 
 // Remove all velocity into the sand. A grazing hit can slide along it.
 export function archContact(x,s,vx,vs,dt){
- if(course===1)return null
+ if(course===4){
+  for(const [d,side] of towers){
+   if(Math.abs(s-d)>1.22)continue
+   const cx=center(d)+side*1.18,dx=x-cx,dz=s-d,r=Math.hypot(dx,dz)
+   if(r>=1.22)continue
+   const nx=r?dx/r:0,nz=r?dz/r:-1,dot=Math.min(0,vx*nx+vs*nz)
+   return {x:cx+nx*1.22,s:d+nz*1.22,vx:(vx-dot*nx)*.48,vs:(vs-dot*nz)*.48,impact:-dot}
+  }
+  return null
+ }
+ if(course===1||course===3)return null
  if(course===2){
   if(s<21||s>27)return null
   // Bucket rim and the outer foot of its handle.
@@ -41,8 +51,8 @@ export function roll(x,s,vx,vs,height,dt){
  const as=-6*(height(x,s+.055)-height(x,s-.055))/.11
  const speed=Math.hypot(vx,vs)
  const apron=course===0&&s>13&&s<24
- const express=course===2&&s>20&&s<30&&x>.93&&x<2.02
- const resistance=(apron ? .22 : express ? .72 : 1.52)+loose(x,s)*4.5
+ const express=course===2&&s>20&&s<30&&Math.abs(x-1.49)<.28
+ const resistance=(apron ? .22 : express ? .28 : 1.52)-1.14*wet(x,s)+loose(x,s)*(course===2?9:4.5)
  const bank=bankHeight(x,s)
  const onBank=Math.min(1,Math.max(0,bank-.09)*3)
  const drag=resistance+speed*(apron ? .53 : .1)+onBank*(.8+speed*.42)

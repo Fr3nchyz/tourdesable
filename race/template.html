@@ -32,6 +32,7 @@ header,footer{position:fixed;z-index:2;left:0;right:0;display:flex;align-items:c
 #panel .quiet{background:transparent;border:none;text-decoration:underline;padding:9px}
 #panel:has(#formats){width:min(450px,92vw)}
 @media(max-width:480px){#panel .row select{font-size:13px;padding-left:12px;padding-right:26px}#panel .row input{font-size:14px}#panel:has(#formats){padding:15px}#panel .route{padding:9px 12px}}
+#panel:has(.route){padding:16px 22px;width:min(460px,94vw)} #panel .route{padding:7px 13px;gap:1px;margin:3px 0} #panel:has(.route) .primary{position:sticky;bottom:0} @media(max-height:720px){#panel .route b{font-size:17px} #panel .route{padding:4px 12px} #panel:has(.route) h1{font-size:26px}}
 </style><button id="sound" aria-expanded="false" aria-controls="mixer">Audio</button>
 <section id="mixer" hidden><small>Sound mix</small>
 <label>Ambience<input type="range" id="ambience" value="100"><span>100%</span></label>

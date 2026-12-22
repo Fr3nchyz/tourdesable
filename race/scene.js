@@ -55,7 +55,12 @@ function height(x,s){
  const d=x-center(s),u=abs(d),w=width(s),t=u-w
  const rough=sin(x*7+s*5)*.052+sin(x*17-s*11+sin(s*6)*2)*.027+cos(s*22+x*19+sin(x*7+s*4)*3)*.018
  const bank=smooth((t+.48+.09*sin(s*2+d))/1.22)*(1-smooth((t-1.1)/3))
- return rise(s)*(1-smooth((t-1)/6))+.12*(Math.min(u/w,1)**2)+bank*((d<0?.64:1.15)+.13*sin(s*1.4)+rough)+rough*.035-.6*smooth((t-2)/4)
+ const floor=rise(s)*(1-smooth((t-1)/6))+.12*(Math.min(u/w,1)**2)+bank*((d<0?.64:1.15)+.13*sin(s*1.4)+rough)+rough*.035-.6*smooth((t-2)/4)
+ // Blend the outer shoulders down to a fixed irregular shoreline.
+ const shore=8.55+1.15*sin(.41*s+Math.sign(d))+.64*sin(.89*s-.29*d)+.17*cos(s*2.2+x)
+ const beach=smooth((u-4.9)/2.25)
+ const tide=.23*(shore-u)+.04*sin(3*s+x)+.035*cos(5*x-s)-.81
+ return floor*(1-beach)+beach*tide-2*(smooth((-s-3+.4*u)/5)+smooth((s-99+.07*u*u+.55*sin(x*3))/8))
 }
 function surface(nx,ny,point,m,p=scene){
  const geo=new T.PlaneGeometry(1,1,nx,ny),a=geo.attributes.position,uv=geo.attributes.uv
@@ -64,7 +69,23 @@ function surface(nx,ny,point,m,p=scene){
 }
 const ground=mat(0xffebcf,{map:sand,bumpMap:sand,bumpScale:.025,roughness:.95})
 const terrain=surface(390,1620,(u,v)=>{let s=v*116-8,x=center(s)+24*u-12;return [x,height(x,s),-s,x*.31,s*.31]},ground)
-const beach=mesh(new T.PlaneGeometry(130,130),ground.clone(),0,-.65,0);beach.rotation.x=-pi/2;beach.castShadow=false;const beachUv=beach.geometry.attributes.uv;for(let i=0;i<4;i++)beachUv.setXY(i,(beachUv.getX(i)-.5)*40.3,(beachUv.getY(i)-.5)*40.3)
+// This water stays below the sand at every camera height.
+const tide=new T.ShaderMaterial({
+ transparent:true,depthWrite:false,uniforms:{time:{value:0}},
+ vertexShader:`varying vec3 p;void main(){vec4 w=modelMatrix*vec4(position,1.);p=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`,
+ fragmentShader:`varying vec3 p;uniform float time;
+ void main(){
+ vec2 a=p.xz;
+ float chop=sin(a.y*2.3+a.x*1.4+time*.61)+sin(a.x*3.7-a.y*.75-time*.6);
+ float r=sin(a.x*7.+sin(a.y*3.)+time+chop*2.)+cos(a.y*16.+sin(a.x*4.)-time*1.4+chop*3.);
+ float glint=pow(max(0.,r*.5),8.);
+ float ripples=.06*sin(a.y*7.+sin(a.x*.4)+time)+r*.024;
+ float dist=length(cameraPosition.xz-a);
+ vec3 c=mix(vec3(.07,.51,.56),vec3(.07,.34,.44),smoothstep(5.,23.,dist))+ripples+glint*vec3(.25,.24,.19)*smoothstep(-1.,1.,chop);
+ gl_FragColor=vec4(c,1.-smoothstep(17.,39.,dist));}`
+})
+const water=mesh(new T.PlaneGeometry(140,240),tide,0,-.81,-43)
+water.rotation.x=-pi/2;water.castShadow=water.receiveShadow=false
 const grains=new T.InstancedMesh(new T.IcosahedronGeometry(1,0),mat(0xe2bb8d),34000)
 const dummy=new T.Object3D()
 for(let i=0;i<grains.count;i++){
@@ -120,7 +141,17 @@ for(let k of [-1,1]){
  for(let i=0;i<12;i++){let t=i*pi/6;mesh(new T.BoxGeometry(.29,.4,.31),masonry,x+.86*sin(t),3.85,.86*cos(t),castle).rotation.y=t}
  for(let h of [1.65,2.64])egg(mat(0x532b14),x,h,1.05-h*.108,.092,.235,.055,castle)
 }
-bake(castle);castle.position.set(X,Y,-S);castle.scale.y=.74;castle.rotation.y=-.27
+bake(castle);castle.position.set(X,Y,-S);castle.scale.y=.74;castle.rotation.y=0
+// Retain low cutaway footings with the same clearance as archContact.
+const feet=new T.Group();scene.add(feet)
+for(const k of [-1,1]){
+ const wall=X+k*1.42
+ mesh(new T.BoxGeometry(.92,.29,2.27),masonry,wall+k*.46,Y+.12,-12.985,feet)
+ for(let j=0;j<9;j++){
+  const z=-11.96-j*.256
+  mesh(new T.BoxGeometry(.075,.06,.251),j%2?cream:red,wall,Y+.268,z,feet)
+ }
+}
 for(let i=0;i<3;i++){
  const m=new T.MeshBasicMaterial({color:0xffce72,transparent:true,opacity:.14,blending:T.AdditiveBlending,depthWrite:false})
  const light=egg(m,.31,.008,.17,.18-i*.03,.004,.094-i*.021)
@@ -153,7 +184,7 @@ function sign(text,x,y,z,w){
 for(const [d,name] of sections){
  if(d===9||d===0||d===80)continue
  const x=center(d)+width(d)+.84,y=height(x,d)
- rod(cream,[x,y-.25,-d],[x,y+1.55,-d],.056,decorations)
+ rod(cream,[x,y-.25,-d-.09],[x,y+1.18,-d-.09],.045,decorations)
  sign(name,x,y+1.4,-d,2.7)
 }
 for(let d=19;d<83;d+=3.6){
@@ -353,10 +384,12 @@ canvas.onpointerup=e=>{
  if(len<6||speed<.6){msg.textContent='Try a quicker flick';return}
  const right=new V().setFromMatrixColumn(cam.matrixWorld,0)
  vx=(dx*right.x+dy*right.z)*speed/len;vs=(dy*right.x-dx*right.z)*speed/len
- audio.impact("flick",.4+speed/14);runTime=0;grooves.launch();crossed=false;rolling=true;autoFollow=true;view.textContent=over?'Marble view':'Overhead';shots++
+ audio.impact("flick",.4+speed/14);runTime=stillTime=0;grooves.launch();crossed=false;rolling=true;autoFollow=true;view.textContent=over?'Marble view':'Overhead';shots++
 }
 const rollingSurface=(x,s)=>rise(s)+bankHeight(x,s)
+let stillTime=0
 function physics(dt){
+ const oldX=x,oldS=s
  const speed=hypot(vx,vs)
  if(exitMark){
   // Let the player see the overshoot, but recover at the crossing point.
@@ -401,7 +434,9 @@ function physics(dt){
   exitMark={x,s,left:Math.min(.35,1.4/Math.max(.1,speed))}
   return
  }
- if(outside||bouncedBack||motion.rest||(contact&&hypot(vx,vs)<.18)||runTime>16){
+ // A rider pressing the marble into a wall can cancel every step.
+ stillTime=hypot(x-oldX,s-oldS)<.01*dt?stillTime+dt:0
+ if(outside||bouncedBack||stillTime>.4||motion.rest||(contact&&hypot(vx,vs)<.18)||runTime>16){
   rolling=false;vx=vs=0
   if(outside&&!crossed)penalty()
   else land()
@@ -428,8 +463,10 @@ function loop(now){
   arm.rotation.z=cheer?k*(.56*sin(now*.013+d)-.32):0
  }
  sun.position.set(x-12,10+rise(s),-s-12);sun.target.position.set(x,rise(s),-s-5)
- castle.visible=trim.visible=!(s>11.2&&cam.position.z>-14.3&&cam.position.y<Y+6)
- beach.visible=cam.position.y>6;beach.position.z=-s;bg.position.copy(cam.position)
+ const cutaway=s>10.65&&s<19.8&&cam.position.z>-14.3&&cam.position.y<Y+6
+ castle.visible=trim.visible=!cutaway
+ feet.visible=cutaway
+ tide.uniforms.time.value=now*.00075;bg.position.copy(cam.position)
  ren.render(scene,cam);cue()
  count++;if(now-fpsTime>850){$('output').textContent=Math.round(count*1000/(now-fpsTime))+' FPS · '+shots+ (shots===1?' flick':' flicks');fpsTime=now;count=0}
  requestAnimationFrame(loop)
@@ -484,7 +521,7 @@ function place(current){
  marble.visible=shade.visible=!!current;spots.forEach(o=>o.visible=!!current)
 }
 function begin(){
- crossed=false;const p=active();x=lastX=p.x;s=lastS=p.s;shots=p.shots
+ stillTime=0;crossed=false;const p=active();x=lastX=p.x;s=lastS=p.s;shots=p.shots
  marble.rotation.set(0,0,0)
  ribbons.forEach((o,i)=>o.material.color.set(kits[p.kit][1]).multiplyScalar([.46,1,.74][i]))
  place(p);updateBall();play()

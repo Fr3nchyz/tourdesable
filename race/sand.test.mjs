@@ -43,3 +43,10 @@ test('arch absorbs direct hits from either side and slows a scrape',()=>{
  assert.equal(scrape.vx,0);assert.ok(scrape.vs>0&&scrape.vs<2)
  assert.equal(archContact(center(13),13,0,5,1/150),null)
 })
+test('a marble held by static friction near the high crest settles immediately',()=>{
+ const s=1,x=center(s)+width(s)+.67
+ const surface=(x,s)=>rise(s)+bankHeight(x,s)
+ const motion=roll(x,s,0,0,surface,1/150)
+ assert.equal(Math.hypot(motion.vx,motion.vs),0)
+ assert.equal(motion.rest,true)
+})

@@ -39,5 +39,5 @@ export function roll(x,s,vx,vs,height,dt){
  const climbing=onBank>0&&bankHeight(x+vx*dt,s+vs*dt)>bank
  const limit=climbing?Math.min(speed,next):next
  const scale=Math.max(0,limit-drag*dt)/(next||1)
- return {vx:vx*scale,vs:vs*scale,rest:speed<.075&&Math.hypot(ax,as)<=resistance+.035}
+ return {vx:vx*scale,vs:vs*scale,rest:speed<.075&&(scale===0||Math.hypot(ax,as)<=resistance+.035)}
 }

@@ -1,0 +1,34 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Tour de Sable · La Plage</title>
+<style>
+body{margin:0;background:#fcf2d9;color:#133f40;font:16px/1.5 system-ui}main{margin:3vh auto;padding:0 4vw;max-width:1120px}small{color:#ac4127;letter-spacing:.18em;font-weight:bold}h1{font:italic bold clamp(44px,6vw,78px)/1 Georgia;margin:10px 0}header,nav{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}button{border:1px solid #215252;background:transparent;color:inherit;padding:11px 16px;font-weight:bold;border-radius:25px;cursor:pointer}button[aria-pressed=true]{background:#153f40;color:#fff2da}svg{width:100%;border-radius:22px;margin:12px 0}svg text{font:bold 15px system-ui;fill:#143b3b;letter-spacing:1px}#cut,#wide{transition:opacity .3s}#note{max-width:70ch;margin:0}article{display:flex;gap:18px;align-items:baseline}h2{font:italic bold 26px Georgia;margin:8px 0}nav button{flex:1;white-space:nowrap} @media(max-width:700px){article{display:block}button{padding:9px;font-size:12px}}
+</style>
+<main><header><div><small>TOUR DE SABLE &nbsp; / &nbsp; STAGE 03 &nbsp; · &nbsp; COURSE STUDY · <a href="Milestone-4.html">TOUR NOTES</a></small><h1>La Plage</h1></div><div><button id="safe" aria-pressed="true">Around the bucket</button> <button id="fast" aria-pressed="false">Through the handle</button></div></header>
+<svg viewBox="0 0 1040 440" role="img" aria-label="Course proposal from rolling dunes at left past an overturned bucket and around a giant scallop to a windmill finish at right">
+<defs>
+<linearGradient id="sand" x2="0" y2="1"><stop stop-color="#ffdf96"/><stop offset="1" stop-color="#efb76b"/></linearGradient>
+<pattern id="sea" width="58" height="16" patternUnits="userSpaceOnUse"><path d="M0 8q14 -7 29 0t29 0" stroke="#e2ffef" opacity=".55" fill="none"/></pattern>
+<path id="track" d="M53 330 C161 333 94 164 215 171 S263 317 356 307 C461 298 340 103 496 108 C653 113 542 315 676 310 C830 302 865 180 751 178 C657 178 717 78 833 92 Q959 99 976 283"/>
+<path id="short" d="M356 307 Q449 267 542 278 T676 310"/>
+<path id="long" d="M356 307 C461 298 340 103 496 108 C653 113 542 315 676 310"/>
+<g id="mill"><path d="M0 0 L-18 -55 L17 -43Z" fill="#f05e37"/><path d="M0 0 L-18 -55 L-10 -22Z" fill="#ad3526"/></g>
+</defs>
+<rect width="1040" height="440" fill="url(#sand)"/>
+<path id="shore" d="M0 0H1040V41Q880 4 730 38T350 43T0 86Z" fill="#50bcbc" stroke="#fff8de" stroke-width="12"/><use href="#shore" fill="url(#sea)" style="fill:url(#sea)"/>
+<g fill="none" stroke-linecap="round"><use href="#track" stroke="#c18149" stroke-width="84" transform="translate(0 8)"/><use href="#track" stroke="#ffedb5" stroke-width="82"/><use href="#track" stroke="#e6aa64" stroke-width="61"/><use href="#short" stroke="#ffebb1" stroke-width="45"/><use href="#short" stroke="#db9b59" stroke-width="32"/>
+<use href="#track" stroke="#fff0c6" stroke-dasharray="5 11" stroke-width="4"/><use href="#long" id="wide" stroke="#12665d" stroke-dasharray="5 11" stroke-width="6"/><use href="#short" id="cut" stroke="#b83225" stroke-width="6" stroke-dasharray="4 9" opacity=".18"/></g>
+<g transform="translate(496 207)"><path d="M-58 0Q-56 167 58 0" stroke="#804726" stroke-width="13" fill="none"/><path d="M-58 0Q-56 159 58 0" stroke="#fff2d3" stroke-width="9" fill="none"/><circle r="60" fill="#ba3826"/><circle r="54" fill="#f75733"/><circle cy="-6" r="42" fill="#ff8651"/><path d="M-21 -30Q0 -44 24 -28" fill="none" stroke="#ffbc84" stroke-width="5"/></g>
+<g transform="translate(706 251) rotate(30)" fill="#ffddbc" stroke="#c57454" stroke-width="3"><path d="M0 0Q-67 -52 -32 -50Q-17 -76 -5 -60Q14 -78 22 -56Q76 -59 0 0Z"/><path d="M-32 -50L0 0L22 -56M0 0L-5 -60" fill="none"/></g>
+<g transform="translate(888 197)"><use href="#mill"/><use href="#mill" transform="rotate(90)"/><use href="#mill" transform="rotate(180)"/><use href="#mill" transform="rotate(270)"/><circle r="8" fill="#fff6cd"/></g>
+<path d="M944 279L1010 264M46 298V360" stroke="#113637" stroke-width="11" stroke-dasharray="7 6"/>
+<g fill="none" stroke="#fff3c6" stroke-width="5"><path d="M88 227q32 -6 57 21M132 164q17 11 27 35M201 140l1 56"/></g>
+<text x="32" y="391">DÉPART</text><text x="114" y="111">01 · LES BOSSES</text><text x="390" y="374">02 · LE SEAU ROUGE</text><text x="665" y="386">03 · LA COQUILLE</text><text x="848" y="338">04 · ARRIVÉE</text>
+</svg>
+<nav></nav><article><h2 id="title"></h2><p id="note"></p></article></main>
+<script>
+const stops=[['The rollers','Three little shovel-made ridges. Stop on the first crest for a look ahead, or chain all three into one long roll.'],['The red bucket','A wide banked loop around an upturned bucket gives you a forgiving approach. A marble that misses the shortcut can rejoin here.'],['The scallop','A huge scallop shell cradles the outside of the bend. Ride its curved lip to line up the sprint, or stay low and take two shorter shots.'],['The pinwheels','Cross the line and the paper pinwheels spin in your jersey colour. The next rider can still steal the stage on the last flick.']]
+const $=s=>document.querySelector(s)
+function select(i){document.querySelectorAll('nav button').forEach((b,j)=>b.setAttribute('aria-pressed',i===j));$('#title').textContent=stops[i][0];$('#note').textContent=i===1&&$('#fast').getAttribute('aria-pressed')==='true'?'Aim through the narrow arch of the bucket handle. A clean flick could save a turn. Clip the plastic and you lose speed in a pocket of loose sand.':stops[i][1]}
+stops.forEach(([label],i)=>{let b=document.createElement('button');b.textContent=(i+1)+' · '+label;b.onclick=()=>select(i);$('nav').append(b)})
+function route(short){$('#safe').setAttribute('aria-pressed',!short);$('#fast').setAttribute('aria-pressed',short);$('#cut').style.opacity=short?1:.18;$('#wide').style.opacity=short?.12:1;select(1)}
+$('#safe').onclick=()=>route(false);$('#fast').onclick=()=>route(true);route(false)
+</script></html>

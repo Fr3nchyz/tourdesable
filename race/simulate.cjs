@@ -32,7 +32,7 @@ const js=es.buildSync({stdin:{contents:fs.readFileSync('scene.js','utf8')+harnes
  page.on('pageerror',e=>{throw e});page.on('console',m=>{if(m.type()==='log')console.log(m.text())})
  await page.setContent(fs.readFileSync('template.html','utf8'))
  await page.addScriptTag({content:js})
- for(const d of [14,16,25,39,49,74]){
+ for(const d of [10,11.9,13,14,16,25,39,49,74]){
   await page.evaluate(d=>window.atStage(d),d)
   await page.waitForTimeout(400)
   await page.screenshot({path:'captures/stage'+d+'.png'})

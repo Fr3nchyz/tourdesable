@@ -19,6 +19,8 @@ header,footer{position:fixed;z-index:2;left:0;right:0;display:flex;align-items:c
 #mixer{position:fixed;z-index:8;right:2vw;top:min(116px,22vh);width:min(295px,96vw);padding:16px;background:#0c3435fa;box-shadow:0 8px 26px #3213;border-radius:18px;max-height:72dvh;overflow:auto}
 #mixer label{display:grid;grid-template-columns:86px 1fr 40px;align-items:center;font-size:13px;margin:10px 0}#mixer input{width:100%;padding:0;accent-color:#ffda80}#mixer span{text-align:right}#mute{width:100%;margin-top:6px}
 @media(max-height:460px){#mixer{top:36px;right:16vw}}
+#count{appearance:none;text-align:center;text-align-last:center;padding-inline:24px;background-image:linear-gradient(45deg,transparent 50%,#ffe4a1 50%),linear-gradient(135deg,#ffe4a1 50%,transparent 50%);background-position:right 16px center,right 11px center;background-size:5px 5px;background-repeat:no-repeat}
+#panel:has(#count){left:50%;transform:translate(-50%,-50%)}
 </style><button id="sound" aria-expanded="false" aria-controls="mixer">Audio</button>
 <section id="mixer" hidden><small>Sound mix</small>
 <label>Ambience<input type="range" id="ambience" value="100"><span>100%</span></label>

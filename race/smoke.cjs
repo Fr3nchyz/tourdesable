@@ -9,7 +9,7 @@ try{
  await page.goto('file://'+process.cwd()+'/Trez-Hir-Family.html')
  await page.locator('#continue').waitFor();await page.waitForTimeout(900)
  const shot=name=>page.screenshot({path:'captures/'+name+'.png'})
- await shot('opening');await page.click('#continue');await shot('family');await page.locator('#count').selectOption('6')
+ await shot('opening');await page.click('#continue');if(await page.inputValue('#count')!=='1')throw Error('solo default');await shot('family');await page.locator('#count').selectOption('6')
  await page.setViewportSize({width:390,height:750});await shot('lobby6')
  await page.locator('#count').selectOption('2')
  await page.locator('#panel input').first().fill('Amaury');await page.locator('#panel input').last().fill('Frank')

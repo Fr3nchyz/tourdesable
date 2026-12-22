@@ -7,7 +7,7 @@ const duneBends=[[0,0],[11,1],[24,-2],[36,1],[43,6],[55,-5],[64,-2],[73,1],[80,0
 const plageBends=[[0,0],[9,-2],[18,0],[34,0],[45,4],[55,-3.6],[65,2],[74,0],[80,0]]
 const portBends=[[0,0],[12,2],[27,2],[37,-4],[51,-4],[62,3],[71,2],[80,0]]
 const fortBends=[[0,0],[12,-3],[20,-3],[32,4],[40,4],[52,-4],[60,-4],[72,1],[80,0]]
-export const towers=[[15,-1],[34,1],[39,-1],[55,1],[60,-1]]
+export const towers=[[15,-1],[20,1],[34,1],[39,-1],[55,1],[60,-1],[70,1]]
 export let course=0,sections=coastSections
 export function useCourse(id){
  course=id
@@ -32,11 +32,12 @@ export function rise(s){
  return .75*hump(s,0,7,16)+1.6*hump(s,31,41,55)+.74*hump(s,56,63,72)+.17*smooth((s-72)/6)
 }
 export function width(s){
- if(course===0||s>=74)return coastWidth(s)
- if(course===3)return 3.4-.95*hump(s,8,20,28)-.95*hump(s,36,46,54)
- if(course===4)return 3.1+.45*hump(s,23,27,33)+.45*hump(s,40,46,52)
- if(course===1)return 2.85-.83*hump(s,9,18,24)+.92*hump(s,31,41,56)-.77*hump(s,54,61,67)+.63*smooth((s-65)/9)
- return 2.8+1.76*hump(s,13,24,35)+.5*hump(s,39,45,52)+.68*smooth((s-64)/10)
+ if(s>=74)return coastWidth(s)
+ if(course===0)return coastWidth(s)-.28*hump(s,18,27,37)-.24*hump(s,45,55,63)
+ if(course===3)return 3.4-1.17*hump(s,8,20,28)-1.17*hump(s,36,46,54)
+ if(course===4)return 3.1-.38*hump(s,4,16,24)-.34*hump(s,26,38,49)-.38*hump(s,49,58,72)+.45*hump(s,23,27,33)+.45*hump(s,40,46,52)
+ if(course===1)return 2.85-1.03*hump(s,9,18,24)+.92*hump(s,31,41,56)-.96*hump(s,54,61,67)+.63*smooth((s-65)/9)
+ return 2.8+1.47*hump(s,13,24,35)-.13*hump(s,39,45,52)+.68*smooth((s-64)/10)
 }
 export function trap(s){return course===1?Math.max(hump(s,10,14,18),hump(s,54,59,65)):0}
 export function wet(x,s){

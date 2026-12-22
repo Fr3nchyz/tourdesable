@@ -4,7 +4,7 @@
   "scripts": {
     "build": "node build.cjs",
     "test": "node --test *.test.mjs",
-    "check:browser": "npm run build && node smoke.cjs && node simulate.cjs && node bank-check.cjs && node simulate.cjs --grand"
+    "check:browser": "npm run build && node smoke.cjs && node simulate.cjs && node bank-check.cjs && node simulate.cjs --grand && node simulate.cjs --ghost"
   },
   "devDependencies": {
     "esbuild": "0.25.12",

@@ -1,6 +1,8 @@
 require('node:fs').mkdirSync('captures',{recursive:true})
 const es=require('esbuild'),fs=require('fs'),{chromium}=require('playwright')
 const harness=`
+window.shortShot=()=>{vx=0;vs=3.4;runTime=0;grooves.launch();rolling=true;skipShot()}
+window.soloTest=id=>{countPlayers=1;first=id;length=1;newEvent(false);return window.raceStage(1)}
 window.atStage=([id,d])=>{countPlayers=2;first=id;length=1;newEvent(false);race.players[0].s=d;race.players[0].x=center(d);begin()}
 window.simulate=n=>{
  countPlayers=n;first=0;length=1;newEvent(false);return window.raceStage(n)}
@@ -31,9 +33,26 @@ const js=es.buildSync({stdin:{contents:fs.readFileSync('scene.js','utf8')+harnes
  try{
  const page=await b.newPage({viewport:{width:1050,height:620}})
  page.on('pageerror',e=>{throw e});page.on('console',m=>{if(m.type()==='log')console.log(m.text())})
- await page.setContent(fs.readFileSync('template.html','utf8'))
+ await page.goto('file://'+process.cwd()+'/template.html')
  await page.addScriptTag({content:js})
- if(process.argv.includes('--grand')){await require('./grand.cjs')(page);return}
+ if(process.argv.includes('--ghost')){
+  const assert=require('node:assert/strict')
+  const result=await page.evaluate(()=>window.soloTest(0))
+  await page.reload();await page.addScriptTag({content:js})
+  await page.click('#continue')
+  assert.equal(await page.inputValue('#count'),'1')
+  assert.ok((await page.innerText('.record')).includes('Best '+result.round))
+  await page.click('#start')
+  if(await page.isVisible('#skip'))await page.click('#skip')
+  await page.waitForFunction(()=>document.querySelector('#gap').textContent.includes('Ghost'))
+  await page.evaluate(()=>window.shortShot())
+  await page.waitForFunction(()=>document.querySelector('#gap').textContent.includes('behind'))
+  await page.screenshot({path:'captures/ghost.png'})
+  console.log(await page.innerText('#gap'))
+  return
+ }
+ if(process.argv.includes("--solo")){for(let id=0;id<5;id++) console.log(await page.evaluate(id=>window.soloTest(id),id));return}
+ if(process.argv.includes("--grand")){await require('./grand.cjs')(page);return}
  for(const d of [10,11.9,13,14,16,25,39,49,74]){
   await page.evaluate(d=>window.atStage([0,d]),d)
   await page.waitForTimeout(400)

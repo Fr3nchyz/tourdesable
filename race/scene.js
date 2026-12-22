@@ -1,3 +1,4 @@
+import {records,medal,targets,tourKey,ghostPoint} from './records.mjs'
 import {coast} from './coast.mjs'
 import {flickPower,overCrest,archContact,roll,bankHeight,surfaceStep} from './sand.mjs'
 import {routes,itinerary,award} from "./tour.mjs"
@@ -449,6 +450,7 @@ canvas.onpointerup=e=>{
 const rollingSurface=(x,s)=>rise(s)+bankHeight(x,s)-bunker(x,s)
 let stillTime=0
 function physics(dt){
+ recordTick()
  const oldX=x,oldS=s
  const speed=hypot(vx,vs)
  if(exitMark){
@@ -532,7 +534,7 @@ function loop(now){
  for(const wheel of spinners)wheel.rotation.z+=dt*(s>=72?5:1.1)
  if(bucket)bucket.visible=!(s>22.2&&s<30&&cam.position.z>-25.6&&cam.position.y<5)
  tide.uniforms.time.value=now*.00075;bg.position.copy(cam.position)
- ren.render(scene,cam);cue()
+ drawGhost();ren.render(scene,cam);cue()
  count++;if(now-fpsTime>850){$('output').textContent=Math.round(count*1000/(now-fpsTime))+' FPS · '+shots+ (shots===1?' flick':' flicks');fpsTime=now;count=0}
  requestAnimationFrame(loop)
 }
@@ -541,13 +543,60 @@ requestAnimationFrame(loop)
 const panel=$('#panel')
 const profile=Array.from({length:81},(_,d)=>d*4+','+(25-rise(d)*6)).join(' ')
 $('#progress').insertAdjacentHTML('beforebegin','<svg id="profile" viewBox="0 0 320 28" style="display:block;width:min(40vw,320px)" aria-label="Course elevation"><polygon points="0,28 '+profile+' 320,28" fill="#14383888"/><polyline points="'+profile+'" fill="none" stroke="#fff1ca" stroke-width="1.7"/><circle id="pin" r="3.6" fill="#ffd363" stroke="#392313"/></svg>')
-let best=routes.map(()=>Infinity)
+let storage
+try{storage=window.localStorage}catch{}
+const book=records(storage)
+const ghost=new T.Group()
+scene.add(ghost)
+const glowBall=new T.Mesh(sphere,new T.MeshBasicMaterial({color:0x55eaff,transparent:true,opacity:.46,depthWrite:false}))
+glowBall.scale.setScalar(R)
+ghost.add(glowBall)
+const halo=new T.Mesh(new T.TorusGeometry(.37,.025,8,40),new T.MeshBasicMaterial({color:0xbfffff,transparent:true,opacity:.9,depthWrite:false}))
+ghost.add(halo)
+ghost.visible=false
+let replay=null,paths=[],ticks=0,ghostOn=true,stageResult=''
+const pair=(x,s)=>[Math.round(100*x),Math.round(100*s)]
+function recordTick(){
+ if(countPlayers!==1)return
+ if(ticks++%6===0)paths[race.round-1].push(...pair(x,s))
+}
+function drawGhost(){
+ ghost.visible=false
+ if(!replay||!race||race.ended||fly||!panel.hidden)return
+ const at=ghostPoint(replay.paths,race.round,ticks)
+ if(!at)return
+ const [gx,gs]=at
+ ghost.visible=hypot(x-gx,s-gs)>.28
+ ghost.position.set(gx,height(gx,gs)+R,-gs)
+ halo.quaternion.copy(cam.quaternion)
+ const gap=s-gs
+ const label='Ghost · '+replay.score+' strokes  /  '+(abs(gap)<.05?'Level':abs(gap).toFixed(1)+' cm '+(gap>0?'ahead':'behind'))
+ if($('#gap').textContent!==label)$('#gap').textContent=label
+}
+function soloInfo(){
+ const saved=book.read(first)
+ const tour=length>1&&book.read(tourKey(schedule))
+ return '<div class="record"><b>'+routes[first].name+' · '+(saved?'Best '+saved.score+' · '+medal(first,saved.score):'Medal targets')+'</b><br>'+
+ targets[first].map((n,i)=>['Gold','Silver','Bronze'][i]+' ≤ '+n).join('　')+
+ (tour?'<br>Tour best · '+tour.score+' strokes':'')+
+ (length>1?'<details><summary>Stage targets &amp; records</summary><table><thead><tr><th>Stage</th><th>Gold</th><th>Silver</th><th>Bronze</th><th>Best</th></tr></thead><tbody>'+
+ schedule.map(id=>'<tr><td>'+routes[id].name+'</td>'+targets[id].map(n=>'<td>'+n+'</td>').join('')+'<td>'+(book.read(id)?.score??'—')+'</td></tr>').join('')+'</tbody></table></details>':'')+
+ '<button id="ghostToggle" aria-pressed="'+ghostOn+'">Race best ghost · '+(ghostOn?'On':'Off')+'</button>'+
+ (saved?'':'Finish a circuit to unlock its ghost.')+(!book.persistent?'<br>Records last for this session only.':'')+'</div>'
+}
+function saveStage(p){
+ const improved=book.save(course,{score:race.round,paths})
+ const best=book.read(course).score
+ stageResult='<div class="record"><b>'+medal(course,race.round)+' · '+race.round+' strokes</b><br>'+p.shots+' flicks · '+(race.round-p.shots)+' penalty strokes<br>'+
+ (improved?'New personal best':'Personal best · '+best)+(book.persistent?'':' · Session only')+'</div>'
+}
+
 let first=0,length=1,stageIndex=0,totals={},standings=[],schedule=[0],history=[]
 const stageTitle=()=>routes[course].name+(schedule.length>1?' · '+(stageIndex+1)+'/'+schedule.length:'')
 function jerseys(){
  riders.forEach((r,i)=>r.shirt.color.set(standings.length>1&&standings.some(p=>p.kit===i&&p.total===standings[0].total)?'#ffde00':kits[i][1]))
 }
-let roster=kits.map(([name],kit)=>({name,kit})),countPlayers=2
+let roster=kits.map(([name],kit)=>({name,kit})),countPlayers=1
 const esc=v=>String(v).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const dot=p=>'<i style="--kit:'+kits[p.kit][1]+'"></i>'
 const active=()=>race.players[race.index]
@@ -591,6 +640,10 @@ function lobby(){
  roster.slice(0,countPlayers).map((p,i)=>'<div class="row">'+dot(p)+'<input aria-label="Rider '+(i+1)+'" maxlength="16" value="'+esc(p.name)+'"><select aria-label="Jersey '+(i+1)+'">'+kits.map(([name],k)=>'<option value="'+k+'" '+(k===p.kit?'selected':'')+'>'+name+'</option>').join('')+'</select></div>').join('')+
  '<p>'+(countPlayers===1?'Reach the line in the fewest strokes. Recovering at the edge adds one penalty stroke.':'Flick once per turn. When someone crosses the line, finish the round. The furthest rider wins.')+'</p><button class="primary" id="start">'+(length>1?'Start Grand Prix':'Start race')+' →</button><button class="quiet" id="courses">Change circuit or format</button>')
  $('#courses').onclick=choose
+ if(countPlayers===1){
+  $('#start').insertAdjacentHTML('beforebegin',soloInfo())
+  $('#ghostToggle').onclick=()=>{ghostOn=!ghostOn;lobby()}
+ }
  if(length>1)$('#start').insertAdjacentHTML('beforebegin','<p>'+(countPlayers===1?'Your strokes add up across all stages.':'One point per rival you beat in each stage. Overall leaders wear yellow.')+'</p>')
  $('#count').onchange=e=>{countPlayers=Number(e.target.value);lobby()}
  panel.querySelectorAll('input').forEach((el,i)=>el.oninput=()=>roster[i].name=el.value)
@@ -605,6 +658,9 @@ function newEvent(intro){
 }
 function start(intro=false){
  loadCourse(schedule[stageIndex]);jerseys()
+ paths=[];ticks=0
+ replay=countPlayers===1&&ghostOn?book.read(course):null
+ $('#gap').textContent=''
  clearPrize()
  race=createRace(roster.slice(0,countPlayers).map(p=>({...p,name:p.name.trim()||kits[p.kit][0]})))
  for(let i=0;i<stageIndex%countPlayers;i++)race.players.push(race.players.shift())
@@ -621,6 +677,8 @@ function place(current){
  marble.visible=shade.visible=!!current;spots.forEach(o=>o.visible=!!current)
 }
 function begin(){
+ ticks=0
+ if(countPlayers===1)paths[race.round-1]=[]
  stillTime=0;crossed=false;const p=active();x=lastX=p.x;s=lastS=p.s;shots=p.shots
  marble.rotation.set(0,0,0)
  ribbons.forEach((o,i)=>o.material.color.set(kits[p.kit][1]).multiplyScalar([.46,1,.74][i]))
@@ -644,10 +702,16 @@ function classification(){
 function finishStage(){
  won=true
  standings=award(race.players,race.round,totals)
- history.push({name:routes[course].name,round:race.round,leaders:ranks(race).filter(p=>score(p)===score(ranks(race)[0])).map(p=>esc(p.name)).join(' & ')})
+ history.push({id:course,shots:race.players[0].shots,name:routes[course].name,round:race.round,leaders:ranks(race).filter(p=>score(p)===score(ranks(race)[0])).map(p=>esc(p.name)).join(' & ')})
  const last=stageIndex===schedule.length-1
+ let record=''
+ if(last&&countPlayers===1){
+  const key=tourKey(schedule)
+  const improved=book.save(key,{score:standings[0].total,stages:history.map(({id,shots,round})=>({id,shots,round}))})
+  record='<p>'+(improved?'New Tour best':'Tour best · '+book.read(key).score+' strokes')+(book.persistent?'':' · Session only')+'</p>'
+ }
  show('<small>Stage '+(stageIndex+1)+' of '+schedule.length+'</small><h2>'+routes[course].name+'</h2>'+
- (countPlayers===1?'<p>'+race.round+' strokes this stage</p>':board())+
+ (countPlayers===1?stageResult:board())+
  '<small>Grand Prix standings</small>'+classification()+
  '<button class="primary" id="continueStage">'+(last?'Final podium':'Next · '+routes[schedule[stageIndex+1]].name)+' →</button>')
  $('#continueStage').onclick=()=>{
@@ -655,7 +719,7 @@ function finishStage(){
   clearPrize();jerseys();prize(true)
   const champions=standings.filter(p=>p.total===standings[0].total)
   show('<small>Grand Prix · '+schedule.length+' stages</small><h1>'+(countPlayers===1?'Tour complete!':champions.length>1?'Shared victory!':esc(champions[0].name)+' wins!')+'</h1>'+classification()+
-   '<small>Stage results</small>'+history.map((v,i)=>'<div class="row">'+(i+1)+'. '+v.name+'<b>'+(countPlayers===1?v.round+' strokes':v.leaders)+'</b></div>').join('')+
+   record+'<small>Stage results</small>'+history.map((v,i)=>'<div class="row">'+(i+1)+'. '+v.name+'<b>'+(countPlayers===1?medal(v.id,v.round)+' · '+v.round+' strokes':v.leaders)+'</b></div>').join('')+
    '<button class="primary" id="again">Race again</button><button id="change">Race setup</button>')
   $('#again').onclick=()=>newEvent(false);$('#change').onclick=choose
  }
@@ -663,8 +727,13 @@ function finishStage(){
 function complete(choice){
  const p=active()
  settle(race,exitMark?.x??x,exitMark?.s??s,choice);exitMark=null;x=p.x;s=p.s;place(null)
+ if(countPlayers===1){
+  paths[race.round-1].push(...pair(x,s))
+  if(choice==='edge')paths[race.round]=pair(x,s)
+ }
  const skipped=advance(race)
  if(race.ended){
+  if(countPlayers===1)saveStage(p)
   prize()
   if(schedule.length>1){finishStage();return}
  }
@@ -675,8 +744,7 @@ function complete(choice){
    return
   }
   won=true
-  const soloBest=best[course]=Math.min(best[course],race.round)
-  show('<small>'+stageTitle()+' · Solo</small><h1>Bravo, '+esc(p.name)+'!</h1><h2>'+race.round+' strokes</h2><p>'+p.shots+' flicks · '+(race.round-p.shots)+' penalty strokes<br>Best this session · '+soloBest+' strokes</p><button class="primary" id="again">Try again</button><button id="change">Race setup</button>')
+  show('<small>'+stageTitle()+' · Solo</small><h1>Bravo, '+esc(p.name)+'!</h1>'+stageResult+'<button class="primary" id="again">Try again</button><button id="change">Race setup</button>')
   $('#again').onclick=start;$('#change').onclick=choose
   return
  }

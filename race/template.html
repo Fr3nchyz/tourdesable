@@ -34,12 +34,17 @@ header,footer{position:fixed;z-index:2;left:0;right:0;display:flex;align-items:c
 #panel:has(#formats){width:min(450px,92vw)}
 @media(max-width:480px){#panel .row select{font-size:13px;padding-left:12px;padding-right:26px}#panel .row input{font-size:14px}#panel:has(#formats){padding:15px}#panel .route{padding:9px 12px}}
 #panel:has(.route){padding:16px 22px;width:min(460px,94vw)} #panel .route{padding:7px 13px;gap:1px;margin:3px 0} #panel:has(.route) .primary{position:sticky;bottom:0} @media(max-height:720px){#panel .route b{font-size:17px} #panel .route{padding:4px 12px} #panel:has(.route) h1{font-size:26px}}
+.record{margin:12px 0;padding:12px 14px;color:#fff1c8;background:#ffffff0c;border-radius:14px;font-size:13px;line-height:1.6}
+.record summary{cursor:pointer;color:#affaff}.record table{width:100%;font-size:12px;text-align:center}.record tr>:first-child{text-align:left}
+.record button{display:block;margin:7px 0;padding:7px 12px}
+#gap{font-weight:700;font-size:13px;color:#affaff;background:#073935cc;border-radius:12px;padding:5px 10px;display:inline-block;margin-top:6px}
+#gap:empty{display:none}
 </style><button id="sound" aria-expanded="false" aria-controls="mixer">Audio</button>
 <section id="mixer" hidden><small>Sound mix</small>
 <label>Ambience<input type="range" id="ambience" value="100"><span>100%</span></label>
 <label>Marble & FX<input type="range" id="effects" value="100"><span>100%</span></label>
 <label>Music<input type="range" id="music" value="100"><span>100%</span></label>
 <button id="mute">Mute all</button></section><button id="skip" hidden aria-keyshortcuts="Space">Skip flyover · Space</button><button id="settle" hidden aria-keyshortcuts="Space">Skip roll<span> · Space</span></button>
-<div id="ring"></div><header hidden><div><small id="stage"></small><h2 id="rider"></h2><div id="progress"><div id="fill"></div></div></div><output>Loading…</output></header>
+<div id="ring"></div><header hidden><div><small id="stage"></small><h2 id="rider"></h2><div id="progress"><div id="fill"></div></div><div id="gap"></div></div><output>Loading…</output></header>
 <div id="msg"></div><footer hidden><span id="tip"></span><nav><button id="flick">Flick</button><button id="orbit">Camera</button><button id="view">Overhead</button><button id="quality">High FX</button><button id="reset">Race menu</button></nav></footer>
 <section id="panel" aria-live="polite"></section>

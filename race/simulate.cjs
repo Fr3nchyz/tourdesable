@@ -12,10 +12,10 @@ window.simulate=n=>{
    const aim=center(s+5)-x+Math.sin(steps*2.3)*.61
    const angle=Math.atan2(aim,5)
    vx=6.15*Math.sin(angle);vs=6.15*Math.cos(angle);runTime=0;grooves.launch();rolling=true
-   for(let i=0;i<1550&&rolling;i++)physics(1/150)
+   for(let i=0;i<2500&&rolling;i++)physics(1/150)
    if(rolling)throw Error('stuck')
    if(document.querySelector('#edge')){injuries++;document.querySelector('#edge').click()}
-   if(!race.ended)document.querySelector('#next').click()
+   if(n>1&&!race.ended)document.querySelector('#next').click()
  }
  if(!race.ended)throw Error('incomplete '+JSON.stringify(race))
  const summary={n,steps,injuries,round:race.round,results:ranks(race).map(p=>p.s)}
@@ -31,12 +31,12 @@ const js=es.buildSync({stdin:{contents:fs.readFileSync('scene.js','utf8')+harnes
  page.on('pageerror',e=>{throw e});page.on('console',m=>{if(m.type()==='log')console.log(m.text())})
  await page.setContent(fs.readFileSync('template.html','utf8'))
  await page.addScriptTag({content:js})
- for(const d of [25,39,49,74]){
+ for(const d of [14,16,25,39,49,74]){
   await page.evaluate(d=>window.atStage(d),d)
   await page.waitForTimeout(400)
   await page.screenshot({path:'captures/stage'+d+'.png'})
  }
- for(const n of [2,4,6]){
+ for(const n of [1,2,4,6]){
  console.log(await page.evaluate(n=>window.simulate(n),n))
  await page.waitForTimeout(600);await page.screenshot({path:'captures/podium'+n+'.png'})
  await page.click('#again');await page.locator('#ring').waitFor()

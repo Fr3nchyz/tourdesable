@@ -10,7 +10,7 @@ export function center(s){
  }
  return 0
 }
-export const rise=s=>.42*smooth(s/5)+1.15*smooth((s-5)/8)-.95*smooth((s-16)/9)+2.6*smooth((s-32)/15)-3.05*smooth((s-48)/9)
+export const rise=s=>.42*smooth(s/5)+1.15*smooth((s-5)/8)-.95*smooth((s-13.3)/10)+2.6*smooth((s-32)/15)-3.05*smooth((s-48)/9)
 export const width=s=>2.58+.21*Math.cos(s*.7)-.6*smooth((s-8)/4)+.57*smooth((s-15)/5)+.85*smooth((s-67)/8)
 export function createRace(players){
  return {round:1,index:0,final:false,ended:false,players:players.map((p,i)=>({...p,x:(i-(players.length-1)/2)*.84,s:0,skip:false,shots:0}))}

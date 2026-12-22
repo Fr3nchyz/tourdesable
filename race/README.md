@@ -1,15 +1,15 @@
 # Tour de Sable · Trez-Hir
 
-A standalone local race on one screen for two to six riders. Open the built Trez-Hir-Family.html in a WebGL 2 browser. It embeds its textures and renderer and runs offline. The existing Next.js game is independent of this entry point.
+A standalone local race on one screen for one to six riders. Open the built Trez-Hir-Family.html in a WebGL 2 browser. It embeds its textures and renderer and runs offline. The existing Next.js game is independent of this entry point.
 
 ## Play
 
-Choose names and kits. Picking a jersey already in use swaps the two kits. Swipe from the ring toward the course. Release speed determines power. In Camera mode, drag to orbit or zoom with the wheel or a pinch. Switch back to Flick to shoot. Overhead frames the local section. Race menu shows the standings.
+Choose names and kits. Picking a jersey already in use swaps the two kits. Swipe from the ring toward the course. Release speed determines power. Hold Shift while dragging to orbit temporarily on desktop. In Camera mode, drag to orbit or zoom with the wheel or a pinch. Switch back to Flick to shoot. Overhead frames the local section. Race menu shows the standings.
 
-Riders hold their marks after collisions. A marble leaves a shallow trail that influences later shots by at most 1.5 degrees per shot. Out of bounds before the line, choose either your previous mark or a place by the bank with one missed turn. The final round finishes in turn order. The standings use forward progress along the stage, with runoff after the line. A rider who crosses and rolls back keeps the line. Equal centimetre scores share rank. The next rider starts the rematch. Reloading clears the race.
+Riders hold their marks after collisions. A marble leaves a shallow trail that influences later shots by at most 1.5 degrees per shot. Out of bounds before the line, choose either your previous mark or a place by the bank with one missed turn. The final round finishes in turn order. The standings use forward progress along the stage, with runoff after the line. A rider who crosses and rolls back keeps the line. Scores tied to a hundredth of a centimetre share rank. Solo counts flicks plus one stroke per edge recovery and keeps the best score until reload. The next rider starts the rematch. Reloading clears the race.
 
 ## Build and checks
 
 Run npm install and npm run build from this directory with Node 22 or later. Run npm test for the rules and groove checks. For npm run check:browser use Chrome on macOS or set CHROME_PATH to your local Chromium executable. The browser checks capture the lobby, handoff, course and podium under captures/. Simulated racers use fixed aim and speed variation to exercise the live scene physics without waiting in real time.
 
-Distances are game units labelled in metres. The rendering uses an AI-generated coastal backdrop and sand texture, procedural geometry and Three.js (see THREE-LICENSE.txt). There is no online account, network play or saved race. Physical phone/tablet performance and real family round duration still need playtesting.
+Distances are game units labelled in centimetres. The rendering uses an AI-generated coastal backdrop and sand texture, procedural geometry and Three.js (see THREE-LICENSE.txt). There is no online account, network play or saved race. Physical phone/tablet performance and real family round duration still need playtesting.

@@ -1,3 +1,4 @@
+import {bankContact,roll} from './sand.mjs'
 import {center,width,rise,FINISH,createRace,advance,settle,ranks,score,section,sections} from './race.mjs'
 import {grooveSteering} from './grooves.mjs'
 import * as T from 'three'
@@ -107,18 +108,19 @@ for(let i=0;i<3;i++){
  const light=egg(m,.31,.008,.17,.18-i*.03,.004,.094-i*.021)
  light.castShadow=false;light.rotation.y=-.6;light.name='caustic'+i
 }
+const trim=new T.Group();scene.add(trim)
 const fc=document.createElement('canvas');fc.width=450;fc.height=300
 let ctx=fc.getContext('2d');ctx.fillStyle='white';ctx.fillRect(0,0,450,300);ctx.fillStyle='#121423'
 for(let i=0;i<9;i+=2)ctx.fillRect(0,i*33.33,450,34)
 ctx.fillStyle='white';ctx.fillRect(0,0,200,167);ctx.fillStyle='#121423';ctx.font='39px serif'
 for(let i=0;i<11;i++)ctx.fillText('♠',9+(i%4)*47+(i>7?22:0),44+52*Math.floor(i/4))
-rod(black,[X,Y+2.05,-S],[X,Y+4.23,-S],.027)
-const flag=mesh(new T.PlaneGeometry(1.62,1.04,24,5),mat(0xffffff,{side:T.DoubleSide,map:new T.CanvasTexture(fc)}),X+.81,Y+3.7,-S)
+rod(black,[X,Y+2.05,-S],[X,Y+4.23,-S],.027,trim)
+const flag=mesh(new T.PlaneGeometry(1.62,1.04,24,5),mat(0xffffff,{side:T.DoubleSide,map:new T.CanvasTexture(fc)}),X+.81,Y+3.7,-S,trim)
 for(const k of [-1,1]){
  let f=t=>[X+k*(2.52+5*t),Y+3.52-2*t-1.05*sin(pi*t),-S+1.3*t]
  for(let i=0;i<13;i++){
- const t=i/13;rod(black,f(t),f(t+1/13),.013)
- mesh(new T.CircleGeometry(.222,3,pi/2),i%2?cream:black,...f(t)).rotation.z=pi
+ const t=i/13;rod(black,f(t),f(t+1/13),.013,trim)
+ mesh(new T.CircleGeometry(.222,3,pi/2),i%2?cream:black,...f(t),trim).rotation.z=pi
  }
 }
 const decorations=new T.Group();scene.add(decorations)
@@ -258,26 +260,26 @@ function size(){cam.aspect=innerWidth/innerHeight;cam.fov=cam.aspect<1?77:53;cam
 onresize=size;size()
 const spots=[0,1,2].map(i=>scene.getObjectByName('caustic'+i))
 function updateBall(){for(const o of spots)o.position.set(x+.31,height(x+.31,s-.17)+.013,-s+.17);marble.position.set(x,height(x,s)+R-.043,-s);shade.position.set(x,height(x,s)+.017,-s)}
-function frame(force=false){
+function frame(force=false,follow=.085){
  const distance=cam.aspect<1?5.6:3.26
  let turn=Math.atan2(center(s+4)-center(s),4)
  if(s<1)turn=0
  const h=rise(s),p=over?new V(center(s+3),h+(cam.aspect<1?22:19),-s+1):new V(x-distance*sin(turn),h+(rolling?2.8:1.95)+.6*smooth((s-46)/3)*(1-smooth((s-55)/4)),-s+distance*cos(turn))
  const t=over?new V(center(s+3),h,-s-2):new V(x+2*sin(turn)+(cam.aspect<1&&s<1?.78:0),h+(rolling?.56:.83),-s-2*cos(turn))
- cam.position.lerp(p,force?1:.085);controls.target.lerp(t,force?1:.085);controls.update()
+ cam.position.lerp(p,force?1:follow);controls.target.lerp(t,force?1:follow);controls.update()
 }
 updateBall();frame(true)
 controls.addEventListener('start',()=>{autoFollow=false;view.textContent='Recenter'})
 view.onclick=()=>{over=autoFollow?!over:false;view.textContent=over?'Marble view':'Overhead';autoFollow=true;frame(true)}
 $('#quality').onclick=()=>{lite=!lite;size()}
-let orbit=false
+let orbit=false,shiftPointer=null
 const ring=$('#ring')
 function mode(on){
  orbit=on;controls.enabled=on;drag=null;if(!won)msg.textContent=""
  document.body.classList.toggle('orbit',on)
  $('#flick').setAttribute('aria-pressed',String(!on))
  $('#orbit').setAttribute('aria-pressed',String(on))
- $('#tip').textContent=on?'Drag to look around · Pinch or scroll to zoom':'Swipe from the ring up the course'
+ $('#tip').textContent=on?'Drag to look around · Pinch or scroll to zoom':(matchMedia('(pointer:coarse)').matches?'Swipe from the ring up the course':'Flick from ring · Shift + drag to orbit')
 }
 $('#orbit').onclick=()=>mode(true)
 $('#flick').onclick=()=>mode(false)
@@ -287,7 +289,7 @@ function target(){
  return [(1+p.x)*innerWidth/2,(1-p.y)*innerHeight/2,Math.max(39,innerHeight*R/(cam.position.distanceTo(marble.position)*2*Math.tan(cam.fov*pi/360))+14)]
 }
 function cue(){
- ring.hidden=blocked||orbit||rolling||won
+ ring.hidden=blocked||shiftPointer!==null||orbit||rolling||won
  if(ring.hidden)return
  const [cx,cy,r]=target()
  Object.assign(ring.style,{left:cx+'px',top:cy+'px',width:2*r+'px',height:2*r+'px'})
@@ -295,13 +297,30 @@ function cue(){
 }
 const point=e=>({x:e.clientX,y:e.clientY,t:e.timeStamp})
 canvas.addEventListener('pointerdown',e=>{
- if(blocked||orbit||rolling||won||drag||!e.isPrimary&&e.pointerType)return
+ if(blocked||rolling||won||drag||!e.isPrimary&&e.pointerType)return
+ // OrbitControls swaps pan and rotate while Shift is held.
+ controls.mouseButtons.LEFT=e.shiftKey?T.MOUSE.PAN:T.MOUSE.ROTATE
+ if(e.shiftKey&&e.button===0&&!orbit){
+  shiftPointer=e.pointerId;controls.enabled=true
+  document.body.classList.add('orbit')
+  return
+ }
+ if(orbit||shiftPointer!==null)return
  const [cx,cy,r]=target()
  if(hypot(cx-e.clientX,cy-e.clientY)>r){msg.textContent='Start inside the ring · Select Camera to orbit';return}
  e.stopImmediatePropagation();canvas.setPointerCapture(e.pointerId);controls.enabled=false;drag={id:e.pointerId,samples:[point(e)]};msg.textContent=''
 },true)
 canvas.addEventListener('pointermove',e=>{if(drag?.id===e.pointerId)drag.samples.push(point(e))})
 function cancel(){drag=null;controls.enabled=orbit}
+function releaseShift(e){
+ if(shiftPointer===null||e.pointerId!==undefined&&shiftPointer!==e.pointerId)return
+ shiftPointer=null;controls.enabled=orbit&&!blocked
+ controls.mouseButtons.LEFT=T.MOUSE.ROTATE
+ document.body.classList.toggle('orbit',orbit)
+}
+window.addEventListener('pointerup',releaseShift)
+window.addEventListener('pointercancel',releaseShift)
+window.addEventListener('blur',()=>{releaseShift({});cancel()})
 canvas.onpointercancel=cancel;canvas.onlostpointercapture=cancel
 canvas.onpointerup=e=>{
  if(blocked||drag?.id!==e.pointerId)return
@@ -314,9 +333,9 @@ canvas.onpointerup=e=>{
  runTime=0;grooves.launch();crossed=false;rolling=true;autoFollow=true;view.textContent=over?'Marble view':'Overhead';shots++
 }
 function physics(dt){
- let speed=hypot(vx,vs),friction=Math.max(0,1-(1.52+speed*.1)*dt/(speed||1))
- vx=vx*friction-6*dt*(height(x+.03,s)-height(x-.03,s))/.06
- vs=vs*friction-6*dt*(height(x,s+.03)-height(x,s-.03))/.06
+ const speed=hypot(vx,vs)
+ const motion=roll(x,s,vx,vs,height,dt)
+ vx=motion.vx;vs=motion.vs
  const turn=grooves.angle(x,s,vx,vs,dt)
  const lateral=vx*cos(turn)+vs*sin(turn)
  vs=vs*cos(turn)-vx*sin(turn)
@@ -333,12 +352,14 @@ function physics(dt){
  const bouncedBack=crossed&&s<FINISH
  if(bouncedBack)s=FINISH
  runTime+=dt
- const outside=abs(x-center(s))>width(s)+.48||s< -1.5
+ const contact=bankContact(x,s,vx,vs)
+ if(contact&&!contact.outside){x=contact.x;vx=contact.vx;vs=contact.vs}
+ const outside=contact?.outside||s< -1.5
  if(s>11.85&&s<14.12&&abs(x-X)>1.09){
   if(s-vs*dt<=11.85){s=11.84;vs=-abs(vs)*.34}
   else{x=X+Math.sign(x-X)*1.09;vx*=-.42}
  }
- if(outside||bouncedBack||speed<.12||runTime>10){
+ if(outside||bouncedBack||motion.rest||runTime>16){
   rolling=false;vx=vs=0
   if(outside&&!crossed)penalty()
   else complete('land')
@@ -352,9 +373,9 @@ function loop(now){
  const a=flag.geometry.attributes.position
  for(let i=0;i<a.count;i++)a.setZ(i,.16*sin(a.getX(i)*6-now*.005)*(a.getX(i)+.81))
  a.needsUpdate=true
- spray(dt);updateBall();if(autoFollow&&!drag)frame()
+ spray(dt);updateBall();if(autoFollow&&!drag)frame(false,1-Math.exp(-6*dt))
  sun.position.set(x-12,10+rise(s),-s-12);sun.target.position.set(x,rise(s),-s-5)
- castle.visible=!(s>11.2&&s<20&&cam.position.z>-14.3)
+ castle.visible=trim.visible=!(s>11.2&&cam.position.z>-14.3&&cam.position.y<Y+6)
  beach.visible=cam.position.y>6;beach.position.z=-s;bg.position.copy(cam.position)
  ren.render(scene,cam);cue()
  count++;if(now-fpsTime>850){$('output').textContent=Math.round(count*1000/(now-fpsTime))+' FPS · '+shots+ (shots===1?' flick':' flicks');fpsTime=now;count=0}
@@ -365,6 +386,7 @@ requestAnimationFrame(loop)
 const panel=$('#panel')
 const profile=Array.from({length:81},(_,d)=>d*4+','+(25-rise(d)*6)).join(' ')
 $('#progress').insertAdjacentHTML('beforebegin','<svg id="profile" viewBox="0 0 320 28" style="display:block;width:min(40vw,320px)" aria-label="Course elevation"><polygon points="0,28 '+profile+' 320,28" fill="#14383888"/><polyline points="'+profile+'" fill="none" stroke="#fff1ca" stroke-width="1.7"/><circle id="pin" r="3.6" fill="#ffd363" stroke="#392313"/></svg>')
+let soloBest=Infinity
 let roster=kits.map(([name],kit)=>({name,kit})),countPlayers=2
 const esc=v=>String(v).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const dot=p=>'<i style="--kit:'+kits[p.kit][1]+'"></i>'
@@ -382,9 +404,9 @@ function lobby(){
  race=null;x=s=0;over=false;autoFollow=true;frame(true)
  riders.forEach((r,i)=>{r.p.visible=i<2;r.s=i?7.6:2.55;r.x=center(r.s)-.5;r.p.position.set(r.x,height(r.x,r.s),-r.s)})
  marble.visible=shade.visible=true;spots.forEach(o=>o.visible=true)
- show('<small>Bretagne &nbsp; / &nbsp; Stage 01</small><h1>Tour de Sable</h1><p><b>Trez-Hir · 80 m</b> &nbsp; / &nbsp; Pass and play</p><label class="row">Riders<select id="count">'+[2,3,4,5,6].map(n=>'<option '+(countPlayers===n?'selected':'')+'>'+n+'</option>').join('')+'</select></label>'+
+ show('<small>Bretagne &nbsp; / &nbsp; Stage 01</small><h1>Tour de Sable</h1><p><b>Trez-Hir · 80 cm</b> &nbsp; / &nbsp; Solo or pass and play</p><label class="row">Riders<select id="count">'+[1,2,3,4,5,6].map(n=>'<option value="'+n+'" '+(countPlayers===n?'selected':'')+'>'+(n===1?'1 · Solo':n)+'</option>').join('')+'</select></label>'+
  roster.slice(0,countPlayers).map((p,i)=>'<div class="row">'+dot(p)+'<input aria-label="Rider '+(i+1)+'" maxlength="16" value="'+esc(p.name)+'"><select aria-label="Jersey '+(i+1)+'">'+kits.map(([name],k)=>'<option value="'+k+'" '+(k===p.kit?'selected':'')+'>'+name+'</option>').join('')+'</select></div>').join('')+
- '<p>Flick once per turn. When someone crosses the line, finish the round. The furthest rider wins.</p><button class="primary" id="start">Start race →</button>')
+ '<p>'+(countPlayers===1?'Reach the line in the fewest strokes. Recovering at the edge adds one penalty stroke.':'Flick once per turn. When someone crosses the line, finish the round. The furthest rider wins.')+'</p><button class="primary" id="start">Start race →</button>')
  $('#count').onchange=e=>{countPlayers=Number(e.target.value);lobby()}
  panel.querySelectorAll('input').forEach((el,i)=>el.oninput=()=>roster[i].name=el.value)
  panel.querySelectorAll('select[aria-label]').forEach((el,i)=>el.onchange=()=>{
@@ -411,23 +433,35 @@ function begin(){
  marble.rotation.set(0,0,0)
  ribbons.forEach((o,i)=>o.material.color.set(kits[p.kit][1]).multiplyScalar([.46,1,.74][i]))
  place(p);updateBall();play()
- $('#rider').innerHTML=dot(p)+esc(p.name)+' · '+Math.max(0,FINISH-s).toFixed(1)+' m left'
- $('#stage').textContent=(race.final?'Final round':'Round '+race.round)+' / '+section(s)
+ $('#rider').innerHTML=dot(p)+esc(p.name)+' · '+Math.max(0,FINISH-s).toFixed(1)+' cm left'
+ $('#stage').textContent=(countPlayers===1?'Stroke '+race.round:race.final?'Final round':'Round '+race.round)+' / '+section(s)
  $('#pin').setAttribute('cx',clamp(s*4,4,316));$('#pin').setAttribute('cy',25-rise(s)*6)
  $('#fill').style.width=clamp(s/FINISH)*100+'%'
 }
 function penalty(){
- show('<small>'+esc(active().name)+' · Off course</small><h1>Chute !</h1><p>Go back to your mark and ride next round, or recover by the bank and miss one turn.</p><button class="primary" id="back">Return to '+active().s.toFixed(1)+' m</button><button id="edge">Recover at the edge · Skip next turn</button>')
+ show('<small>'+esc(active().name)+' · Off course</small><h1>Chute !</h1><p>'+(countPlayers===1?'Return to your mark or take one extra stroke to keep your progress.':'Go back to your mark and ride next round, or recover by the bank and miss one turn.')+'</p><button class="primary" id="back">Return to '+active().s.toFixed(1)+' cm</button><button id="edge">Recover at the edge · '+(countPlayers===1?'+1 stroke':'Skip next turn')+'</button>')
  $('#back').onclick=()=>complete('return');$('#edge').onclick=()=>complete('edge')
 }
 function board(){
  const list=ranks(race)
- return list.map(p=>'<div class="row"><b>'+ (list.findIndex(q=>score(q)===score(p))+1)+'. '+dot(p)+esc(p.name)+'</b><span>'+(p.skip&&!race.ended?'Injured · ':'')+(score(p)/100).toFixed(2)+' m</span></div><div class="bar"><div style="width:'+clamp(p.s/FINISH)*100+'%;--kit:'+kits[p.kit][1]+'"></div></div>').join('')
+ return list.map(p=>'<div class="row"><b>'+ (list.findIndex(q=>score(q)===score(p))+1)+'. '+dot(p)+esc(p.name)+'</b><span>'+(p.skip&&!race.ended?'Injured · ':'')+(score(p)/100).toFixed(2)+' cm</span></div><div class="bar"><div style="width:'+clamp(p.s/FINISH)*100+'%;--kit:'+kits[p.kit][1]+'"></div></div>').join('')
 }
 function complete(choice){
  const p=active()
  settle(race,x,s,choice);x=p.x;s=p.s;place(null)
  const skipped=advance(race)
+ if(countPlayers===1){
+  if(!race.ended){
+   begin()
+   msg.textContent=choice==='edge'?'Bank recovery · +1 stroke':choice==='return'?'Back to your mark':''
+   return
+  }
+  won=true
+  soloBest=Math.min(soloBest,race.round)
+  show('<small>Trez-Hir · Solo</small><h1>Bravo, '+esc(p.name)+'!</h1><h2>'+race.round+' strokes</h2><p>'+p.shots+' flicks · '+(race.round-p.shots)+' penalty strokes<br>Best this session · '+soloBest+' strokes</p><button class="primary" id="again">Try again</button><button id="change">Change riders</button>')
+  $('#again').onclick=start;$('#change').onclick=lobby
+  return
+ }
  const note=skipped.length?'<p>Recovery turn skipped · '+skipped.map(esc).join(', ')+'</p>':''
  if(race.ended){
   won=true
@@ -441,7 +475,7 @@ function complete(choice){
   $('#change').onclick=lobby
   return
  }
- show('<small>'+(race.final?'Final round · Line crossed':'Round '+race.round+' · Trez-Hir')+'</small><h2>'+dot(active())+esc(active().name)+' is up</h2><p>'+esc(p.name)+(choice==='return'?' returned to the previous mark.':choice==='edge'?' recovered at the edge.':' reached '+p.s.toFixed(2)+' m.')+'</p>'+note+board()+'<button class="primary" id="next">Pass to '+esc(active().name)+' →</button>')
+ show('<small>'+(race.final?'Final round · Line crossed':'Round '+race.round+' · Trez-Hir')+'</small><h2>'+dot(active())+esc(active().name)+' is up</h2><p>'+esc(p.name)+(choice==='return'?' returned to the previous mark.':choice==='edge'?' recovered at the edge.':' reached '+p.s.toFixed(2)+' cm.')+'</p>'+note+board()+'<button class="primary" id="next">Pass to '+esc(active().name)+' →</button>')
  $('#next').onclick=begin
 }
 $('#reset').onclick=()=>{

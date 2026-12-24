@@ -10,7 +10,7 @@ Pick a single circuit or a three-, four- or five-stage Grand Prix. The stages cy
 
 On Les Dunes, the striped stakes mark loose sand on the right. Save power for the climb into the sweeping turn. On La Plage, take the wide line left of the bucket or thread the gold markers under the handle for a quicker roll. The orange bunkers slow a miss. At Le Port the wet channel slows the marble. The dry edges carry more speed. At Le Fort aim around the staggered towers before the long descent.
 
-**Les Fantaisies** are extra circuits for single races only, outside the Grand Prix. The first is Le Chantier. Flick straight up a shovel to fly over the orange loose sand, or take the clear lane beside it. Between the two jumps, line up with the bucket tunnel. Its side walls stop the marble.
+**Les Fantaisies** are extra circuits for single races only, outside the Grand Prix. At Le Chantier, flick straight up a shovel to fly over the orange loose sand, or take the clear lane beside it. Between the two jumps, line up with the bucket tunnel. Its side walls stop the marble. At Les Crabes, five crabs walk back and forth across three crossings, even while you aim. Stop before a crossing and flick through a gap. A crab soaks up your speed and nudges the marble the way it was walking.
 
 Choose names and kits. Picking a jersey already in use swaps the two kits. Swipe from the ring toward the course. Press Space to skip a flyover. During a solo shot, press Space or tap Skip roll to resolve the shot immediately. Off-course recovery remains your choice. Release speed determines power. Maximum flicks can drift up to 2.5 degrees either way. Hold Shift while dragging to orbit temporarily on desktop. In Camera mode, drag to orbit or zoom with the wheel or a pinch. Switch back to Flick to shoot. Overhead frames the local section. Race menu shows the standings.
 
@@ -28,6 +28,8 @@ npm run dev            # build, then play at http://localhost:4173
 npm test               # rules, physics and circuit tests
 npm run check:browser  # build, then play every circuit in headless Chrome
 ```
+
+The baseline check compares 648 fixed shots on the first six circuits with `checks/baseline.json`. After an intended change to one of them, run `node checks/baseline.cjs --write`.
 
 `npm run build` writes the site to `dist/`. Browser checks use Chrome on macOS, or set `CHROME_PATH` to a Chromium executable. They run side by side, four at a time, and save screenshots under `captures/`. The simulated riders drive the live scene physics without waiting in real time.
 

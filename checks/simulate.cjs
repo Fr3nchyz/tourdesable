@@ -1,6 +1,7 @@
 require('node:fs').mkdirSync('captures',{recursive:true})
 const es=require('esbuild'),fs=require('fs'),{chromium}=require('playwright')
 const harness=`
+window.circuitList=routes
 window.tryJump=([index,speed,wide])=>{
  countPlayers=1;first=5;length=1;newEvent(false)
  const {lip,lane}=jumps[index]
@@ -32,6 +33,58 @@ window.leapGhost=()=>{
   worst=Math.max(worst,Math.abs(ghost.position.y-height(ghost.position.x,-ghost.position.z)-R-lift))
  }
  return {result,frames:window.air.length,peak:Math.max(...window.air.map(a=>a[2])),worst}
+}
+// Marbles left in mid-track before each crossing, flicked at every phase of the crabs.
+window.crabs=()=>{
+ const id=circuitList.findIndex(c=>c.crabs),report=[]
+ countPlayers=1;first=id;length=1
+ const idle=n=>{for(let i=0;i<n;i++)walkCrabs(1/150)}
+ const shoot=(d,pace,angle,phase,mode)=>{
+  crabs=mode==='empty'?[]:makeCrabs(circuit)
+  x=lastX=center(d);s=lastS=d;rolling=false;marble.visible=true;exitMark=placing=null;crossed=false;stillTime=runTime=0
+  panel.hidden=true;blocked=false;idle(phase)
+  vx=pace*Math.sin(angle);vs=pace*Math.cos(angle);grooves.launch();rolling=true;msg.textContent=''
+  let out=false
+  for(let i=0;i<2600&&rolling;i++){physics(1/150);if(exitMark)out=true}
+  if(rolling)throw Error('unresolved crab shot')
+  return {out,hit:msg.textContent.includes('crabe'),s}
+ }
+ newEvent(false)
+ for(const d of [13.6,33,54]){
+  const row={d,shots:0,hits:0,forcedOut:0}
+  for(const pace of [4,6,8,10])for(const angle of [0,.12,-.12]){
+   const alone=shoot(d,pace,angle,0,'empty');let hits=0,clean=0
+   for(let phase=0;phase<1500;phase+=125){
+    const r=shoot(d,pace,angle,phase);row.shots++
+    if(r.hit){hits++;row.hits++;if(r.out&&!alone.out)row.forcedOut++}else clean++
+   }
+   if(!clean)throw Error('no gap at '+[d,pace,angle])
+  }
+  if(!row.hits)throw Error('harmless crossing at '+d)
+  report.push(row)
+ }
+ if(report.some(r=>r.forcedOut))throw Error('crab forced a marble out '+JSON.stringify(report))
+ // A skipped shot ends exactly like a watched one.
+ const play=skip=>{
+  newEvent(false);active().s=13.6;active().x=center(13.6);begin();idle(300)
+  vx=0;vs=6;runTime=0;grooves.launch();rolling=true
+  for(let i=0;i<20;i++)physics(1/150)
+  if(skip)skipShot()
+  else{for(let i=0;rolling&&i<2550;i++)physics(1/150);if(placing)placementFrame(placing.time+800)}
+  return JSON.stringify([x,s,race.players,crabs])
+ }
+ if(play(true)!==play(false))throw Error('skip changed a crab shot')
+ // Crabs keep clear of riders parked on their paths.
+ countPlayers=6;newEvent(false)
+ race.players.forEach((p,i)=>{const c=crabs[i%crabs.length];p.s=c.s;p.x=center(c.s)+(i%2?.9:-.9)})
+ begin();for(const c of crabs)c.u=c.dir*-2.6
+ let nearest=9;const moved=crabs.map(c=>c.steps)
+ for(let i=0;i<9000;i++){walkCrabs(1/150);if(i>900)for(const c of crabs)for(const r of riders)if(r.p.visible)nearest=Math.min(nearest,hypot(r.x-center(c.s)-c.u,r.s-c.s))}
+ if(nearest<.9||crabs.some((c,i)=>c.steps-moved[i]<1))throw Error('parked riders '+nearest)
+ const races=[1,2,6].map(n=>{countPlayers=n;first=id;newEvent(false);return window.raceStage(n)})
+ const saved=book.read(id)
+ if(saved.paths.length!==saved.score)throw Error('ghost path')
+ return {report,nearest,races}
 }
 window.raceStage=n=>{
  let injuries=0,steps=0
@@ -78,6 +131,11 @@ const js=es.buildSync({stdin:{contents:fs.readFileSync('src/scene.js','utf8')+ha
   }
   return
  }
+ if(process.argv.includes('--crabs')){
+  for(const d of [13,33,54]){await page.evaluate(d=>window.atStage([6,d]),d);await page.waitForTimeout(500);await page.screenshot({path:'captures/crabs'+d+'.png'})}
+  console.log(JSON.stringify(await page.evaluate(()=>window.crabs()),null,1))
+  return
+ }
  if(process.argv.includes('--ghost')){
   const assert=require('node:assert/strict')
   const result=await page.evaluate(()=>window.soloTest(0))
@@ -98,7 +156,7 @@ const js=es.buildSync({stdin:{contents:fs.readFileSync('src/scene.js','utf8')+ha
   return
  }
  if(process.argv.includes("--works")){for(const d of [12,32,50]){await page.evaluate(d=>window.atStage([5,d]),d);await page.waitForTimeout(600);await page.screenshot({path:"captures/works"+d+".png"})} console.log(await page.evaluate(()=>window.soloTest(5)));return}
- if(process.argv.includes("--solo")){for(let id=0;id<6;id++) console.log(await page.evaluate(id=>window.soloTest(id),id));return}
+ if(process.argv.includes("--solo")){for(let id=0;id<7;id++) console.log(await page.evaluate(id=>window.soloTest(id),id));return}
  if(process.argv.includes("--grand")){await require('./grand.cjs')(page);return}
  for(const d of [10,11.9,13,14,16,25,39,49,74]){
   await page.evaluate(d=>window.atStage([0,d]),d)

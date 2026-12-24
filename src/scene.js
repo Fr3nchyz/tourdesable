@@ -1,5 +1,6 @@
 import {jumps} from './chantier.mjs'
 import {towers} from './obstacles.mjs'
+import {makeCrabs,walk,pinch} from './crabs.mjs'
 import {records,medal,targets,tourKey,ghostPoint} from './records.mjs'
 import {coast} from './coast.mjs'
 import {flickPower,overCrest,contact,roll,bankHeight,surfaceStep} from './sand.mjs'
@@ -190,7 +191,8 @@ function sign(text,x,y,z,w,parent=scene){
  mesh(new T.BoxGeometry(w,w*.195,.08),mat(0xffffff,{map:tex}),x,y,z,parent)
 }
 let bucket=null
-const propGroups=[],spinners=[]
+const propGroups=[],spinners=[],crabModels=[]
+let crabs=[]
 function courseProps(){
  const props=new T.Group();scene.add(props);propGroups[course]=props
 for(const [d,name] of sections){
@@ -205,7 +207,7 @@ for(let d=19;d<83;d+=3.6){
  mesh(new T.CircleGeometry(.28,3),k>0?red:gold,x+.14,y+1.03,-d,props)
 }
  sign('ARRIVÉE   •   '+routes[course].name.toUpperCase(),0,3.82,-80,7.2,props)
- const builders={worksite,harbour,fortress,toys:beachToys,dunes:duneMarkers}
+ const builders={worksite,harbour,fortress,rockpools,toys:beachToys,dunes:duneMarkers}
  builders[circuit.props]?.(props)
 }
 courseProps()
@@ -450,8 +452,23 @@ canvas.onpointerup=e=>{
 }
 const rollingSurface=(x,s)=>rise(s)+bankHeight(x,s)-bunker(x,s)+ramp(x,s)
 let stillTime=0
+// Riders at rest, and the marble too until it is flicked.
+function walkCrabs(dt){
+ if(!crabs.length)return
+ const parked=riders.filter(r=>r.p.visible)
+ if(!rolling&&marble.visible)parked.push({x,s})
+ walk(crabs,dt,parked,center,width)
+}
+function drawCrabs(){
+ crabs.forEach((c,i)=>{
+  const {body,legs}=crabModels[i],cx=center(c.s)+c.u,stride=c.steps*9
+  body.position.set(cx,height(cx,c.s)+.02+.018*abs(sin(stride)),-c.s)
+  body.rotation.z=.05*sin(stride)
+  legs.forEach((leg,k)=>leg.rotation.z=.24*sin(stride+k*pi))
+ })
+}
 function physics(dt){
- recordTick()
+ recordTick();walkCrabs(dt)
  const oldX=x,oldS=s
  const speed=hypot(vx,vs)
  if(exitMark){
@@ -509,6 +526,11 @@ function physics(dt){
   if(hit.impact>.3)audio.impact('bank',hit.impact/4)
   x=hit.x;s=hit.s;vx=hit.vx;vs=hit.vs
  }
+ const nip=!flight&&pinch(crabs,x,s,vx,vs,center)
+ if(nip){
+  x=nip.x;s=nip.s;vx=nip.vx;vs=nip.vs;motion.rest=false
+  if(nip.impact>.3){audio.impact('rider',.2+nip.impact/8);msg.textContent='Oh là là ! Un crabe !';commentUntil=performance.now()+1350}
+ }
  if(flight)return
  const outside=overCrest(x,s)||s< -1.5
  if(outside&&!crossed&&s>=0){
@@ -527,12 +549,12 @@ let prev=performance.now(),fpsTime=prev,count=0,elapsed=0
 function loop(now){
  if(commentUntil&&now>commentUntil){if(msg.textContent.startsWith("Oh là là"))msg.textContent="";commentUntil=0}
  const dt=Math.min(.08,(now-prev)/1000);prev=now;elapsed+=dt
- while(elapsed>1/150){if(rolling)physics(1/150);elapsed-=1/150}
+ while(elapsed>1/150){if(rolling)physics(1/150);else walkCrabs(1/150);elapsed-=1/150}
  for(const r of riders){r.hit=Math.max(0,(r.hit||0)-dt);r.p.rotation.z=.4*sin(r.hit/.32*pi)}
  const a=flag.geometry.attributes.position
  for(let i=0;i<a.count;i++)a.setZ(i,.16*sin(a.getX(i)*6-now*.005)*(a.getX(i)+.81))
  a.needsUpdate=true
- spray(dt);updateBall()
+ spray(dt);updateBall();drawCrabs()
  audio.update(rolling?hypot(vx,vs):0)
  if(fly)flyFrame(now)
  else if(ceremony)prizeFrame(now)
@@ -634,6 +656,7 @@ function play(){
 }
 function choose(){
  clearPrize();totals={};standings=[];history=[];stageIndex=0;jerseys()
+ crabs=[]
  if(course!==0){loadCourse(0);rake()}
  race=null;x=s=0;over=false;autoFollow=true;frame(true)
  riders.forEach((r,i)=>{r.p.visible=i<2;r.s=i?7.6:2.55;r.x=center(r.s)-.5;r.p.position.set(r.x,height(r.x,r.s),-r.s)})
@@ -688,7 +711,7 @@ function start(intro=false){
  race=createRace(roster.slice(0,countPlayers).map(p=>({...p,name:p.name.trim()||kits[p.kit][0]})))
  for(let i=0;i<stageIndex%countPlayers;i++)race.players.push(race.players.shift())
  race.players.forEach((p,i)=>p.x=(i-(countPlayers-1)/2)*.84)
- flight=null; rake();exitMark=null;placing=null;grainsFlying=[];won=false;rolling=false;vx=vs=0;if(intro===true)flyover();else begin()
+ flight=null;crabs=makeCrabs(circuit);rake();exitMark=null;placing=null;grainsFlying=[];won=false;rolling=false;vx=vs=0;if(intro===true)flyover();else begin()
 }
 function place(current){
  for(const r of riders)r.p.visible=false
@@ -1051,4 +1074,44 @@ function worksite(props){
   cyl(lemon,x,y+1.27,-d,.89,.89,.12,24,props)
   mesh(new T.TorusGeometry(.82,.055,10,32,pi),aqua,x,y+1.26,-d,props)
  }
+}
+
+function rockpools(props){
+ const shell=mat(0xee4b22,{roughness:.42}),pale=mat(0xffb27a),stone=mat(0x7d7f86,{roughness:.9}),weed=mat(0x3f7a3a),star=mat(0xff8f3a)
+ const still=new T.Group();props.add(still)
+ for(const {s} of circuit.crabs){
+  // Footprints show where each crab walks.
+  for(let d=-width(s)+.5,i=0;d<width(s)-.45;d+=.3,i++){
+   const px=center(s)+d,ps=s+(i%2?.13:-.13)
+   egg(black,px,height(px,ps)+.004,-ps,.045,.006,.026,still)
+  }
+  const body=new T.Group();props.add(body)
+  const fixed=new T.Group();body.add(fixed)
+  egg(shell,0,.27,0,.43,.2,.31,fixed);egg(pale,0,.2,.05,.36,.14,.28,fixed)
+  const legs=[]
+  for(const k of [-1,1]){
+   rod(shell,[k*.13,.4,.2],[k*.15,.6,.25],.024,fixed)
+   egg(cream,k*.15,.64,.26,.075,.075,.075,fixed);egg(black,k*.15,.645,.325,.036,.036,.02,fixed)
+   rod(shell,[k*.34,.28,.16],[k*.5,.36,.36],.045,fixed)
+   egg(shell,k*.5,.42,.43,.115,.14,.085,fixed)
+   for(const j of [-1,1])rod(shell,[k*.5+j*.06,.5,.45],[k*.5+j*.045,.64,.5],.03,fixed)
+   const side=new T.Group();body.add(side)
+   for(const z of [-.2,-.04,.12]){
+    rod(shell,[0,0,z],[k*.21,.07,z*1.3],.028,side);rod(shell,[k*.21,.07,z*1.3],[k*.32,-.23,z*1.5],.021,side)
+   }
+   // Baking includes the group's own position, so place the hip afterwards.
+   bake(side);side.position.set(k*.3,.24,0);legs.push(side)
+  }
+  bake(fixed);crabModels.push({body,legs})
+ }
+ for(let i=0;i<22;i++){
+  const d=3+i*3.35,k=i%2?1:-1,px=center(d)+k*(width(d)+1.35+.5*sin(i*7)),py=height(px,d),r=.38+.2*abs(sin(i*3.1))
+  egg(stone,px,py+r*.2,-d,r*1.35,r*.8,r,still);egg(stone,px+.5*k,py+.02,-d-.5,r*.7,r*.45,r*.6,still)
+  if(i%3===0)for(let j=0;j<5;j++)rod(weed,[px-.25+j*.1,py+r*.8,-d+.1],[px-.32+j*.13,py+r*.8+.32,-d+.22],.028,still)
+  if(i%5===1)for(let j=0;j<5;j++){
+   const a=j*pi*.4,sx=px-k*1.05,ss=d+.7,y=height(sx,ss)+.05
+   rod(star,[sx,y,-ss],[sx+.27*sin(a),height(sx+.27*sin(a),ss-.27*cos(a))+.04,-ss+.27*cos(a)],.052,still)
+  }
+ }
+ bake(still)
 }

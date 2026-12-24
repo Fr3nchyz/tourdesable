@@ -25,10 +25,11 @@ export const straight=s=>2.58+.21*Math.cos(s*.7)-.6*smooth((s-8)/4)+.57*smooth((
   loose(x,s), looseDrag    loose sand elsewhere, and how much it slows a marble
   wet(s)          strength of the wet channel along the centre
   bunker(x,s,w)   depth dug out of the floor
-  tint            'orange', 'mottled' or 'pale' colour for loose sand
+  tint            'orange', 'mottled' or 'pale' colour for loose sand, needed for wet sand too
   surface(x,s)    [resistance, drag per speed] where the floor is not plain sand
   contact         fixed obstacle, see obstacles.mjs
   edge(s)         recovery distance from the centre, where the bank is no use
+  crabs           where crabs walk: distance, start, direction and pace
   ramp, takeoff   height of a launch ramp, and the launch itself */
 export const circuits=[
  {
@@ -101,5 +102,20 @@ export const circuits=[
   width:s=>3.36-1.36*hump(s,26,38,50)-.46*hump(s,62,69,74),
   props:'worksite',tint:'orange',loose:gravel,ramp,takeoff,contact:gateway(38),
   surface:(x,s)=>ramp(x,s)>.02?[.6,.1]:null
+  },
+ {
+  name:'Les Crabes',hint:'Walking crabs · Rock pools · Good timing',extra:true,
+  tip:'The crabs keep walking while you aim. Stop before a crossing, wait for a gap, then flick.',
+  profile:'0,22 7,14 14,22 23,22 31,11 38,22 46,22 55,8 63,22 70,22 76,16 82,21 91,22',medals:[10,14,19],
+  sections:[[0,'La marée basse'],[12,'Le premier crabe'],[31,'Le rendez-vous'],[53,'La sarabande'],[68,'Le sprint'],[80,'Arrivée']],
+  bends:[[0,0],[8,-1.6],[14,0],[20,0],[29,3.5],[34,3],[40,3],[49,-3],[55,-2],[62,-2],[71,2],[80,0]],
+  rise:s=>.6*hump(s,0,6,12)+.9*hump(s,20,27,33)+1.1*hump(s,40,48,55)+.5*hump(s,62,67,72)+.17*smooth((s-71)/7),
+  width:s=>3.4-.5*hump(s,20,28,34)-.7*hump(s,41,48,55)-.35*hump(s,62,67,73),
+  props:'rockpools',tint:'orange',wet:s=>hump(s,29,32,35),
+  crabs:[
+   {s:17,from:-2,dir:1,speed:1.15},
+   {s:36.2,from:-2.4,dir:1,speed:1.3},{s:38,from:2.4,dir:-1,speed:1.3},
+   {s:57.4,from:.4,dir:1,speed:1.65},{s:59.3,from:-1.2,dir:-1,speed:1.65}
+  ]
  }
 ]

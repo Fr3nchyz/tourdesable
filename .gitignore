@@ -47,3 +47,7 @@ next-env.d.ts
 # local editor / tooling
 litellm_config.yaml
 *.code-workspace
+
+# game
+/dist/
+/captures/

@@ -1,12 +1,6 @@
 {
   "version": "0.0.1",
   "configurations": [
-    {
-      "name": "tour-de-sable",
-      "runtimeExecutable": "npm",
-      "runtimeArgs": ["run", "dev"],
-      "port": 3000,
-      "autoPort": true
-    }
+    { "name": "tour-de-sable", "runtimeExecutable": "npm", "runtimeArgs": ["run", "dev"], "port": 4173 }
   ]
 }

@@ -1,144 +1,44 @@
 # Tour de Sable
 
-A turn-based 3D beach cycling game set on the real Breton coastline. Players flick their cyclist down a hand-carved sand path, competing against three AI opponents to reach the finish line first.
+Flick a marble down sandy circuits on the Brittany coast. One to six riders share one screen, in the browser: [tourdesable.amaurymarque.com](https://tourdesable.amaurymarque.com).
 
-Inspired by a childhood game played with marbles and cyclist figurines on Brittany beaches. Built with **Next.js (App Router) · TypeScript · React Three Fiber · Rapier physics · Tailwind CSS**.
+Built with Three.js and plain JavaScript, with no server or account. Requires a WebGL 2 browser. The earlier Next.js version of the game is in the git history up to `9d0f9db`.
 
----
+## Play
 
-## Quickstart
+Pick a single circuit or a three-, four- or five-stage Grand Prix. The stages cycle through Trez-Hir, Les Dunes, La Plage, Le Port and Le Fort from your chosen opener. A full Tour visits each once. The starting rider rotates. Each rival beaten earns one point per stage. Leaders wear yellow and tied winners share the title. Solo Tours add up strokes.
+
+On Les Dunes, the striped stakes mark loose sand on the right. Save power for the climb into the sweeping turn. On La Plage, take the wide line left of the bucket or thread the gold markers under the handle for a quicker roll. The orange bunkers slow a miss. At Le Port the wet channel slows the marble. The dry edges carry more speed. At Le Fort aim around the staggered towers before the long descent.
+
+**Les Fantaisies** are extra circuits for single races only, outside the Grand Prix. The first is Le Chantier. Flick straight up a shovel to fly over the orange loose sand, or take the clear lane beside it. Between the two jumps, line up with the bucket tunnel. Its side walls stop the marble.
+
+Choose names and kits. Picking a jersey already in use swaps the two kits. Swipe from the ring toward the course. Press Space to skip a flyover. During a solo shot, press Space or tap Skip roll to resolve the shot immediately. Off-course recovery remains your choice. Release speed determines power. Maximum flicks can drift up to 2.5 degrees either way. Hold Shift while dragging to orbit temporarily on desktop. In Camera mode, drag to orbit or zoom with the wheel or a pinch. Switch back to Flick to shoot. Overhead frames the local section. Race menu shows the standings.
+
+Riders hold their marks after collisions. A marble leaves a shallow trail that influences later shots by at most 1.5 degrees per shot. Out of bounds before the line, choose either your previous mark or a place by the bank with one missed turn. The final round finishes in turn order. The standings use forward progress along the stage, with runoff after the line. A rider who crosses and rolls back keeps the line. Scores tied to a hundredth of a centimetre share rank. Solo counts flicks plus one stroke per edge recovery and starts selected. Gold, silver and bronze are awarded for meeting the displayed stroke limits. The translucent blue marble replays your best completed solo run in sync with each flick. It never collides. Disable it in rider setup.
+
+Circuit records are shared between solo races and solo Tour stages on the same browser profile. Tour records compare the same set of circuits, regardless of order. Ties retain the earlier replay. Local storage holds scores and paths without rider names. Private browsing or changing browsers can make records unavailable. If storage is blocked, records last for the session. The next rider starts the rematch. Reloading clears the race.
+
+## Build and checks
+
+Needs Node 22 or later.
 
 ```bash
 npm install
-npm run dev      # http://localhost:3000
-npm test         # Vitest unit suite
-npm run build    # production build
+npm run dev            # build, then play at http://localhost:4173
+npm test               # rules, physics and circuit tests
+npm run check:browser  # build, then play every circuit in headless Chrome
 ```
 
----
+`npm run build` writes the site to `dist/`. Browser checks use Chrome on macOS, or set `CHROME_PATH` to a Chromium executable. They run side by side, four at a time, and save screenshots under `captures/`. The simulated riders drive the live scene physics without waiting in real time.
 
-## How to play
+Vercel runs the tests and the build on every push to `main`.
 
-### Lobby
-Three real Breton beach maps are available. Pick one — each has a different difficulty and terrain character.
+Distances are game units labelled in centimetres. The rendering uses an AI-generated coastal backdrop and sand texture, procedural geometry and Three.js (see THREE-LICENSE.txt). There is no online account, network play or saved race. Physical phone/tablet performance and real family round duration still need playtesting.
 
-| Map | Location | Difficulty |
-|-----|----------|------------|
-| Trez-Hir | Crozon peninsula | Easy — gentle dunes, wide path |
-| Le Minou | Plouzané headland | Medium — rolling hills, cliff edge |
-| Bertheaume | Fort de Bertheaume | Hard — dramatic elevation, tight curves |
+## Sound and presentation
 
-### Your turn
-1. **Aim** — click and drag *backwards* from your cyclist to set direction and power (slingshot mechanic). The arrow shows direction; colour shifts red as power increases.
-2. **Release** — your cyclist launches along the carved sand path.
-3. **Wait** — the turn resolves when your cyclist settles. Then the next racer goes.
+Start race unlocks Web Audio. Audio provides separate ambience, effects and finish music levels plus a master mute, including surf, wind, gull calls, rolling grains, impacts and the finish melody. The game synthesizes these sounds without network requests. The flyover can be skipped. Reduced motion skips the introduction and placement animation. Rematches go straight to the grid.
 
-### Camera controls
-| Input | Action |
-|-------|--------|
-| Mouse drag | Orbit around the scene |
-| Scroll wheel | Zoom in / out |
-| Arrow keys | Pan the camera across the course |
-| ESC | Open the pause menu |
+Both banks can be cleared with enough speed. The taller right bank takes more energy. Arch impacts absorb the normal velocity. Collision forces use smooth terrain under the visual sand texture.
 
-### Rules
-- **Finish line** — first cyclist to reach the beacon at the far end wins.
-- **Out of bounds** — fall off the path and you skip your next turn, respawning near the course centre.
-- **Obstacles** — rocks and terrain bumps slow you down or deflect your path.
-
----
-
-## Architecture
-
-```
-src/
-  app/            Next.js App Router entry
-  game/           Pure headless simulation — no DOM, fully unit-tested
-    constants.ts    All tuning values (physics, course, camera)
-    track.ts        Procedural A→B course generation + heightAt terrain
-    surface.ts      Material-driven sand feel (grain, damping, trails)
-    engine.ts       Turn resolution, off-course respawn, trail recording
-    stateMachine.ts Game phase transitions (lobby → race → victory)
-    rng.ts          Mulberry32 deterministic RNG
-    vector.ts       2D vector math
-    types.ts        Shared interfaces
-  render3d/       React Three Fiber scene
-    Scene.tsx       Physics world, lighting, environment planes, input plane
-    Terrain.tsx     Heightfield mesh + Rapier trimesh collider
-    Racers3D.tsx    Active cyclist (RigidBody) + idle figurines
-    Cyclist.tsx     Stylized low-poly cyclist built from primitives
-    OrbitCamera.tsx Orbit + arrow-key pan camera
-    Rocks3D.tsx     Rock colliders and visuals
-    Trails3D.tsx    Persistent carved-sand channel rendering
-    DirectionArrow  Heading indicator over the active cyclist
-    FinishBeacon    Animated goal marker
-  components/     React UI shell
-    GameCanvas.tsx  Main game controller — state, input, bot AI loop
-    LobbyVote.tsx   Map selection screen
-    HUD.tsx         In-race scoreboard and turn indicator
-    EscMenu.tsx     Pause overlay (sound, reset, lobby)
-  audio/          Procedural WebAudio — no asset files
-```
-
-The game logic layer (`src/game/`) is fully decoupled from React and Three.js, making physics, AI, and collision rules independently testable.
-
----
-
-## Physics
-
-The game uses **Rapier** (via `@react-three/rapier`) for rigid-body simulation:
-
-- Each active cyclist is a `RigidBody` with a `BallCollider` of radius `MARBLE_RADIUS`. Rotation is locked so the figurine stays upright.
-- Idle cyclists use a `CylinderCollider` so the active cyclist can collide with them.
-- The terrain is a `TrimeshCollider` built from the same vertex grid that's rendered.
-- Per-frame surface displacement applies sand drag, grain variance, and carved-channel fast lanes from `surface.ts`.
-
-Key tuning constants in `src/game/constants.ts`:
-
-| Constant | Value | Purpose |
-|----------|-------|---------|
-| `GRAVITY` | -20 | Keeps cyclists firmly on terrain |
-| `MAX_IMPULSE` | 17 | Peak launch force |
-| `MARBLE_LINEAR_DAMPING` | 0.7 | Base sand drag |
-| `SAND_MATERIAL.grainResistance` | 0.4 | Grain variance ± this |
-
----
-
-## Course generation
-
-Each map is seeded and deterministic. The generator (`src/game/track.ts`):
-
-1. Places a start and finish point.
-2. Builds a wandering centerline with `PATH_POINTS = 20` waypoints. A sinusoidal macro curve forces the S-curves; per-theme `curveFreq` sets the silhouette (2π = one S, 3π = 1.5 S, 4π = double S) and `curveAmp` scales how far the path swings, plus a 15% random nudge per point.
-3. Scatters rocks along the course, cleared from the start/finish zones.
-4. Computes terrain height via `heightAt()`: rolling dunes + slope + optional seaward cliff + carved channel depression + sand berm shoulders.
-
----
-
-## AI opponents
-
-Three bots take turns automatically. Bot think time is `BOT_THINK_MS = 750 ms` — a small delay so turns feel natural rather than instant.
-
-Bot strategy lives in `src/game/ai.ts` as six deterministic archetypes, each returning a `Launch {dir, power}`:
-
-| Archetype | Behaviour |
-|-----------|-----------|
-| Bully | Rams the nearest opponent within range; else charges ahead |
-| Sniper | Sweeps angles for a rock-clear line, precise power |
-| Beach-comber | Erratic power and aim wobble |
-| Navigator | Sniper when leading, Bully when trailing |
-| Coast-Glider | Hugs the racing line at efficient low power |
-| Daredevil | Full power toward a finish/path blend |
-
-`computeLaunch` dispatches by `self.botType`. (Per-opponent assignment in `GameCanvas` is still being finalised.)
-
----
-
-## Development
-
-```bash
-npm test              # run Vitest suite
-npm run lint          # ESLint
-```
-
-The test suite covers: track generation, path geometry, surface material sampling, trail decay, and camber/grain physics helpers.
+Run `node checks/audio-check.cjs` to check the synthesized signals in an offline Chrome audio context. These level checks cannot determine perceived realism or device speaker balance.

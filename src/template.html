@@ -1,0 +1,51 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="description" content="Flick a marble down sandy circuits on the Brittany coast. A beach game for one to six riders."><meta name="theme-color" content="#0c3435"><meta property="og:title" content="Tour de Sable"><meta property="og:description" content="Flick a marble down sandy circuits on the Brittany coast. One to six riders, one screen."><link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏖️</text></svg>"><title>Tour de Sable · Bretagne</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#fff7e4;background:#e7bc83;font:15px system-ui;overflow:hidden}canvas{position:fixed;inset:0;touch-action:none;user-select:none}body.orbit canvas{cursor:grab}
+header,footer{position:fixed;z-index:2;left:0;right:0;display:flex;align-items:center;justify-content:space-between;padding:18px 2.5vw;gap:10px;pointer-events:none;background:linear-gradient(#28190788,transparent);text-shadow:0 1px 4px #46231188}footer{bottom:0;background:linear-gradient(transparent,#281907ad);padding-bottom:max(18px,env(safe-area-inset-bottom))}header{top:0}h1,h2{font:italic bold 36px/1.08 Georgia;margin:7px 0}h2{font-size:26px}p{line-height:1.45;margin:12px 0}small{font:bold 10px system-ui;letter-spacing:2px;text-transform:uppercase}button,output,select,input{font:600 14px system-ui;color:inherit;border:1px solid #fff4;border-radius:28px;padding:11px 15px;background:#123537e8;pointer-events:auto;cursor:pointer}button:hover{border-color:#ffe4a1}button[aria-pressed=true],.primary{background:#ffd477;color:#382305;border-color:transparent}.primary{padding:13px 21px}nav{display:flex;gap:5px;flex-wrap:wrap}output{font:11px monospace}#tip{font-weight:600;max-width:33ch}#ring{position:fixed;border:2px dashed #fffc;pointer-events:none;border-radius:50%;transform:translate(-50%,-50%);z-index:1}#ring.ready{border:3px solid #ffe080}
+#msg{position:fixed;z-index:2;top:17%;left:50%;transform:translateX(-50%);background:#133736e8;padding:10px 16px;border-radius:22px;pointer-events:none;max-width:90vw;text-align:center}#msg:empty,[hidden]{display:none!important}
+#panel{position:fixed;z-index:4;top:50%;left:4vw;transform:translateY(-50%);width:min(410px,92vw);max-height:94dvh;overflow:auto;padding:26px;border-radius:24px;background:#0c3435f5;box-shadow:0 16px 64px #301c1345;border:1px solid #fff4}
+#panel small{color:#ffdc91}.row{display:flex;align-items:center;justify-content:space-between;gap:9px;margin:9px 0}.row input{width:50%;min-width:0;background:#ffffff12;border-radius:10px;cursor:text}.row select{width:43%;padding:10px 5px}i{display:inline-block;width:14px;height:14px;border-radius:50%;background:var(--kit);border:1px solid #fff8;margin-right:5px;vertical-align:middle;flex-shrink:0}
+#panel button{margin-top:6px}#panel .primary{width:100%}#panel b{overflow-wrap:anywhere}#panel p{color:#f8ebd8;font-size:14px}#panel .bar{height:4px;background:#fff2;border-radius:6px;margin:2px 0 9px}#panel .bar div{height:100%;background:var(--kit);border-radius:6px}
+#progress{height:4px;background:#fff5;width:min(40vw,320px);border-radius:4px}#fill{height:100%;background:#ffdf82}
+#podium{display:flex;align-items:end;justify-content:center;gap:4px;margin-top:18px}#podium div{width:32%;text-align:center;overflow-wrap:anywhere;font-weight:700}#podium strong{display:block;margin-top:6px;background:var(--kit);color:white;border-radius:8px 8px 0 0;font:italic bold 30px Georgia;text-shadow:0 1px 3px #0008}
+@media(max-width:800px){footer{flex-direction:column;font-size:12px;padding:9px 3px}nav{gap:3px;justify-content:center}h2{font-size:19px}button,output{font-size:11px;padding:9px 7px}header{padding:10px}small{letter-spacing:1px}#panel{padding:20px}#tip{text-align:center}#msg{width:max-content}#panel button{font-size:14px}}
+#sound,#skip,#settle{position:fixed;z-index:6;right:2vw;top:70px;background:#133736de;color:white;font-size:12px;padding:9px 12px}
+#settle{top:auto;bottom:max(110px,14vh)} @media(pointer:coarse){#settle span{display:none}}
+#skip{top:auto;bottom:5vh}
+#sound[aria-pressed=false]{background:#463b33}
+#panel.finish{width:min(340px,36vw);padding:20px}
+#panel.finish h1{font-size:30px;overflow-wrap:anywhere}
+@media(max-width:760px){#panel.finish{width:92vw;top:auto;bottom:1vh;transform:none;max-height:44dvh;padding:14px}#panel.finish h1{font-size:23px}#sound{top:57px}body:has(#panel:not([hidden]):not(.finish)) #sound{top:3px;right:4px;padding:5px 9px}}
+@media(max-width:760px){#panel.finish{max-height:53dvh}#panel.finish .row{margin:4px 0;font-size:13px}#panel.finish .bar{height:2px;margin:0 0 4px}#panel.finish button{padding:8px 11px;width:auto;margin-right:5px}}
+#mixer{position:fixed;z-index:8;right:2vw;top:min(116px,22vh);width:min(295px,96vw);padding:16px;background:#0c3435fa;box-shadow:0 8px 26px #3213;border-radius:18px;max-height:72dvh;overflow:auto}
+#mixer label{display:grid;grid-template-columns:86px 1fr 40px;align-items:center;font-size:13px;margin:10px 0}#mixer input{width:100%;padding:0;accent-color:#ffda80}#mixer span{text-align:right}#mute{width:100%;margin-top:6px}
+@media(max-height:460px){#mixer{top:36px;right:16vw}}
+#panel select{appearance:none;padding:11px 34px 11px 16px;background-image:linear-gradient(45deg,transparent 50%,#ffe4a1 50%),linear-gradient(135deg,#ffe4a1 50%,transparent 50%);background-position:right 16px center,right 11px center;background-size:5px 5px;background-repeat:no-repeat}
+#count{text-align:center;text-align-last:center;padding-inline:28px!important}
+#panel .row select{width:45%}#panel .row input{width:47%}
+#panel:has(#formats),#panel:has(#count){left:50%;transform:translate(-50%,-50%)}
+#formats,#lengths{display:flex;gap:7px;margin:10px 0}
+#formats button,#lengths button{flex:1;padding:11px 4px}
+#panel .route{width:100%;text-align:left;border-radius:15px;padding:11px 15px;display:grid;grid-template-columns:1fr 94px;align-items:center;gap:3px}
+.route b{font:italic bold 21px Georgia}.route span{grid-column:1/-1;font:13px system-ui;opacity:.82}.route svg{width:100%}
+.route[aria-pressed=true]{background:#ffe1a0}
+#panel .leader{color:#ffdc6e}#panel .row span{white-space:nowrap}
+#panel .quiet{background:transparent;border:none;text-decoration:underline;padding:9px}
+#panel:has(#formats){width:min(450px,92vw)}
+@media(max-width:480px){#panel .row select{font-size:13px;padding-left:12px;padding-right:26px}#panel .row input{font-size:14px}#panel:has(#formats){padding:15px}#panel .route{padding:9px 12px}}
+#panel:has(.route){padding:16px 22px;width:min(460px,94vw)} #panel .route{padding:7px 13px;gap:1px;margin:3px 0} #panel:has(.route) .primary{position:sticky;bottom:0} @media(max-height:720px){#panel .route b{font-size:17px} #panel .route{padding:4px 12px} #panel:has(.route) h1{font-size:26px}}
+.record{margin:12px 0;padding:12px 14px;color:#fff1c8;background:#ffffff0c;border-radius:14px;font-size:13px;line-height:1.6}
+.record summary{cursor:pointer;color:#affaff}.record table{width:100%;font-size:12px;text-align:center}.record tr>:first-child{text-align:left}
+.record button{display:block;margin:7px 0;padding:7px 12px}
+#gap{font-weight:700;font-size:13px;color:#affaff;background:#073935cc;border-radius:12px;padding:5px 10px;display:inline-block;margin-top:6px}
+#gap:empty{display:none}
+header output{align-self:flex-start;white-space:nowrap}
+</style><button id="sound" aria-expanded="false" aria-controls="mixer">Audio</button>
+<section id="mixer" hidden><small>Sound mix</small>
+<label>Ambience<input type="range" id="ambience" value="100"><span>100%</span></label>
+<label>Marble & FX<input type="range" id="effects" value="100"><span>100%</span></label>
+<label>Music<input type="range" id="music" value="100"><span>100%</span></label>
+<button id="mute">Mute all</button></section><button id="skip" hidden aria-keyshortcuts="Space">Skip flyover · Space</button><button id="settle" hidden aria-keyshortcuts="Space">Skip roll<span> · Space</span></button>
+<div id="ring"></div><header hidden><div><small id="stage"></small><h2 id="rider"></h2><div id="progress"><div id="fill"></div></div><div id="gap"></div></div><output>Loading…</output></header>
+<div id="msg"></div><footer hidden><span id="tip"></span><nav><button id="flick">Flick</button><button id="orbit">Camera</button><button id="view">Overhead</button><button id="quality">High FX</button><button id="reset">Race menu</button></nav></footer>
+<section id="panel" aria-live="polite"><small>Tour de Sable</small><p>Raking the sand…</p></section>

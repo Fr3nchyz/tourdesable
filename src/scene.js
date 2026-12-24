@@ -1,9 +1,10 @@
-import {jumps,ramp,takeoff} from './chantier.mjs'
+import {jumps} from './chantier.mjs'
+import {towers} from './obstacles.mjs'
 import {records,medal,targets,tourKey,ghostPoint} from './records.mjs'
 import {coast} from './coast.mjs'
-import {flickPower,overCrest,archContact,roll,bankHeight,surfaceStep} from './sand.mjs'
+import {flickPower,overCrest,contact,roll,bankHeight,surfaceStep} from './sand.mjs'
 import {routes,itinerary,award} from "./tour.mjs"
-import {bunker,wet,towers,course,useCourse,loose,trap,wall,center,width,rise,FINISH,createRace,advance,settle,ranks,score,section,sections} from './race.mjs'
+import {bunker,wet,ramp,circuit,course,useCourse,loose,trap,wall,center,width,rise,FINISH,createRace,advance,settle,ranks,score,section,sections} from './race.mjs'
 import {grooveSteering} from './grooves.mjs'
 import * as T from 'three'
 import {OrbitControls} from 'three/examples/jsm/controls/OrbitControls.js'
@@ -58,7 +59,7 @@ function height(x,s){
  const d=x-center(s),u=abs(d),w=width(s),t=u-w
  const rough=sin(x*7+s*5)*.052+sin(x*17-s*11+sin(s*6)*2)*.027+cos(s*22+x*19+sin(x*7+s*4)*3)*.018
  const bank=smooth((t+.48+.09*sin(s*2+d))/1.22)*(1-smooth((t-1.1)/3))
- const floor=rise(s)+(course===5?ramp(x,s):0)-bunker(x,s)*(1-smooth((t-1)/6))+.12*(Math.min(u/w,1)**2)+bank*wall(x,s)*(1+.065*sin(s*1.4)+rough*.32)+rough*.022-.6*smooth((t-2)/4)
+ const floor=rise(s)+ramp(x,s)-bunker(x,s)*(1-smooth((t-1)/6))+.12*(Math.min(u/w,1)**2)+bank*wall(x,s)*(1+.065*sin(s*1.4)+rough*.32)+rough*.022-.6*smooth((t-2)/4)
  // Blend the outer shoulders down to a fixed irregular shoreline.
  const shore=8.55+1.15*sin(.41*s+Math.sign(d))+.64*sin(.89*s-.29*d)+.17*cos(s*2.2+x)
  const beach=smooth((u-4.9)/2.25)
@@ -149,7 +150,7 @@ for(let k of [-1,1]){
  for(let h of [1.65,2.64])egg(mat(0x532b14),x,h,1.05-h*.108,.092,.235,.055,castle)
 }
 bake(castle);castle.position.set(X,Y,-S);castle.scale.y=.74;castle.rotation.y=0
-// Retain low cutaway footings with the same clearance as archContact.
+// Retain low cutaway footings with the same clearance as the gateway contact.
 const feet=new T.Group();scene.add(feet)
 for(const k of [-1,1]){
  const wall=X+k*1.42
@@ -193,7 +194,7 @@ const propGroups=[],spinners=[]
 function courseProps(){
  const props=new T.Group();scene.add(props);propGroups[course]=props
 for(const [d,name] of sections){
- if((course===1&&(d===14||d===57))||d===9||d===0||d===80)continue
+ if(circuit.noSign?.includes(d)||d===9||d===0||d===80)continue
  const x=center(d)+width(d)+.84,y=height(x,d)
  rod(cream,[x,y-.25,-d-.09],[x,y+1.18,-d-.09],.045,props)
  sign(name,x,y+1.4,-d,2.7,props)
@@ -204,11 +205,8 @@ for(let d=19;d<83;d+=3.6){
  mesh(new T.CircleGeometry(.28,3),k>0?red:gold,x+.14,y+1.03,-d,props)
 }
  sign('ARRIVÉE   •   '+routes[course].name.toUpperCase(),0,3.82,-80,7.2,props)
- if(course===5)worksite(props)
- if(course===3)harbour(props)
- if(course===4)fortress(props)
- if(course===2)beachToys(props)
- if(course===1)duneMarkers(props)
+ const builders={worksite,harbour,fortress,toys:beachToys,dunes:duneMarkers}
+ builders[circuit.props]?.(props)
 }
 courseProps()
 for(const d of [0,FINISH]){
@@ -293,7 +291,7 @@ function loadCourse(id){
  seedSand()
  if(!propGroups[id])courseProps()
  propGroups.forEach((group,i)=>group.visible=i===id)
- shellGroup.visible=id===0||id===2
+ shellGroup.visible=!!circuit.shells
  for(const spectator of crowd){
   const {d,k,fan}=spectator,x=center(d)+k*(width(d)+1.1)
   spectator.y=height(x,d)
@@ -314,15 +312,15 @@ function rake(){
   const d=k<0?-1.36+.22*sin(t*1.3):1.09+.32*cos(t*.83)
   carve(center(t)+d,t,.24,.036+.009*sin(3*t))
  }
- if(course===2||course===3||course===5)for(let i=0;i<pos.count;i++){
+ if(circuit.tint&&circuit.tint!=='pale')for(let i=0;i<pos.count;i++){
   const x=pos.getX(i),d=-pos.getZ(i),v=wet(x,d),l=loose(x,d)
   if(v)tint.setXYZ(i,1-.67*v,1-.36*v,1+.06*v)
   if(l){
-   const grit=course===2?.12*l*sin(33*x+17*d)*cos(36*d):0
+   const grit=circuit.tint==='mottled'?.12*l*sin(33*x+17*d)*cos(36*d):0
    tint.setXYZ(i,1+.12*l+grit,1-.48*l+grit,1-.69*l+grit)
   }
  }
- if(course===1)for(let i=0;i<pos.count;i++){
+ if(circuit.tint==='pale')for(let i=0;i<pos.count;i++){
   const v=loose(pos.getX(i),-pos.getZ(i))
   if(v)tint.setXYZ(i,1+.48*v,1+.49*v,1+.26*v)
  }
@@ -450,7 +448,7 @@ canvas.onpointerup=e=>{
  vx=(dx*right.x+dy*right.z)*speed/len;vs=(dy*right.x-dx*right.z)*speed/len
  audio.impact("flick",.4+speed/14);runTime=stillTime=0;grooves.launch();crossed=false;rolling=true;autoFollow=true;view.textContent=over?'Marble view':'Overhead';shots++
 }
-const rollingSurface=(x,s)=>rise(s)+bankHeight(x,s)-bunker(x,s)+(course===5?ramp(x,s):0)
+const rollingSurface=(x,s)=>rise(s)+bankHeight(x,s)-bunker(x,s)+ramp(x,s)
 let stillTime=0
 function physics(dt){
  recordTick()
@@ -486,10 +484,10 @@ function physics(dt){
  vx=lateral
  step=dt*surfaceStep(height,x,s,vx*dt,vs*dt)
  x+=vx*step;s+=vs*step
- const launch=course===5&&takeoff(x,oldS,s,vx,vs)
+ const launch=circuit.takeoff?.(x,oldS,s,vx,vs)
  if(launch){
   flight={y:height(x,s),vy:launch.vy};vx=launch.vx;vs=launch.vs
- }else if(course!==5||!ramp(x,s))print(speed)
+ }else if(!ramp(x,s))print(speed)
  }
  if(s>=FINISH)crossed=true
  marble.rotateOnWorldAxis(new V(-vs,0,-vx).normalize(),speed*dt/R)
@@ -506,10 +504,10 @@ function physics(dt){
  const bouncedBack=crossed&&s<FINISH
  if(bouncedBack)s=FINISH
  runTime+=dt
- const contact=archContact(x,s,vx,vs,step)
- if(contact){
-  if(contact.impact>.3)audio.impact('bank',contact.impact/4)
-  x=contact.x;s=contact.s;vx=contact.vx;vs=contact.vs
+ const hit=contact(x,s,vx,vs,step)
+ if(hit){
+  if(hit.impact>.3)audio.impact('bank',hit.impact/4)
+  x=hit.x;s=hit.s;vx=hit.vx;vs=hit.vs
  }
  if(flight)return
  const outside=overCrest(x,s)||s< -1.5
@@ -519,7 +517,7 @@ function physics(dt){
  }
  // A rider pressing the marble into a wall can cancel every step.
  stillTime=hypot(x-oldX,s-oldS)<.01*dt?stillTime+dt:0
- if(outside||bouncedBack||stillTime>.4||motion.rest||(contact&&hypot(vx,vs)<.18)||runTime>16){
+ if(outside||bouncedBack||stillTime>.4||motion.rest||(hit&&hypot(vx,vs)<.18)||runTime>16){
   rolling=false;vx=vs=0
   if(outside&&!crossed)penalty()
   else land()
@@ -548,8 +546,8 @@ function loop(now){
  }
  sun.position.set(x-12,10+rise(s),-s-12);sun.target.position.set(x,rise(s),-s-5)
  const cutaway=s>10.65&&s<19.8&&cam.position.z>-14.3&&cam.position.y<Y+6
- castle.visible=trim.visible=course===0&&!cutaway
- feet.visible=course===0&&cutaway
+ castle.visible=trim.visible=!!circuit.castle&&!cutaway
+ feet.visible=!!circuit.castle&&cutaway
  for(const wheel of spinners)wheel.rotation.z+=dt*(s>=72?5:1.1)
  if(tunnel)tunnel.visible=!(s>36.2&&s<44&&cam.position.z>-40&&cam.position.y<5)
  if(bucket)bucket.visible=!(s>22.2&&s<30&&cam.position.z>-25.6&&cam.position.y<5)
@@ -580,7 +578,7 @@ function recordTick(){
  if(countPlayers!==1)return
  if(ticks++%6===0){
   paths[race.round-1].push(...pair(x,s))
-  if(course===5)(heights[race.round-1]??=[]).push(Math.round(100*(flight?flight.y-height(x,s):0)))
+  if(circuit.takeoff)(heights[race.round-1]??=[]).push(Math.round(100*(flight?flight.y-height(x,s):0)))
  }
 }
 function drawGhost(){
@@ -642,12 +640,11 @@ function choose(){
  marble.visible=shade.visible=true
  const grand=length>1
  schedule=itinerary(first,length)
- const profiles=['0,22 16,13 28,19 44,15 58,4 73,22 91,22','0,22 7,15 13,22 21,12 28,22 40,8 47,22 57,3 72,21 81,14 91,22','0,22 9,13 21,22 34,22 46,8 60,22 71,16 91,22','0,22 11,16 26,22 43,14 56,22 91,21','0,22 14,15 23,15 36,9 46,9 59,2 69,2 87,22 91,22','0,22 16,22 20,10 21,22 35,16 44,22 60,22 64,7 65,22 91,22']
  show('<small>Bretagne &nbsp; / &nbsp; Family edition</small><h1>Tour de Sable</h1>'+
  '<div id="formats"><button id="single" aria-pressed="'+!grand+'">Single race</button><button id="tour" aria-pressed="'+grand+'">Grand Prix</button></div>'+
  (grand?'<div id="lengths">'+[3,4,5].map(n=>'<button data-length="'+n+'" aria-pressed="'+(length===n)+'">'+n+' stages</button>').join('')+'</div>':'')+
  '<small>'+(grand?'Choose the opening stage':'Choose a circuit')+'</small>'+
- routes.filter(r=>!grand||!r.extra).map(({name,hint,extra},i)=>(extra?'<small>Les Fantaisies</small>':'')+'<button class="route" data-route="'+i+'" aria-pressed="'+(first===i)+'"><b>'+name+'</b><svg viewBox="0 0 94 26"><polyline fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" points="'+profiles[i]+'"/></svg><span>'+hint+'</span></button>').join('')+
+ routes.filter(r=>!grand||!r.extra).map(({name,hint,extra,profile},i)=>(extra&&!routes[i-1].extra?'<small>Les Fantaisies</small>':'')+'<button class="route" data-route="'+i+'" aria-pressed="'+(first===i)+'"><b>'+name+'</b><svg viewBox="0 0 94 26"><polyline fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" points="'+profile+'"/></svg><span>'+hint+'</span></button>').join('')+
  (grand?'<p>'+schedule.map(i=>routes[i].name).join(' → ')+'</p>':'')+
  '<button class="primary" id="continue">Choose riders →</button>')
  $('#single').onclick=()=>{length=1;choose()}
@@ -665,7 +662,7 @@ function lobby(){
  roster.slice(0,countPlayers).map((p,i)=>'<div class="row">'+dot(p)+'<input aria-label="Rider '+(i+1)+'" maxlength="16" value="'+esc(p.name)+'"><select aria-label="Jersey '+(i+1)+'">'+kits.map(([name],k)=>'<option value="'+k+'" '+(k===p.kit?'selected':'')+'>'+name+'</option>').join('')+'</select></div>').join('')+
  '<p>'+(countPlayers===1?'Reach the line in the fewest strokes. Recovering at the edge adds one penalty stroke.':'Flick once per turn. When someone crosses the line, finish the round. The furthest rider wins.')+'</p><button class="primary" id="start">'+(length>1?'Start Grand Prix':'Start race')+' →</button><button class="quiet" id="courses">Change circuit or format</button>')
  $('#courses').onclick=choose
- if(first===5)$('#start').insertAdjacentHTML('beforebegin','<p>Flick straight up a shovel to fly over the orange sand, or follow the clear lane beside it.</p>')
+ if(routes[first].tip)$('#start').insertAdjacentHTML('beforebegin','<p>'+routes[first].tip+'</p>')
  if(countPlayers===1){
   $('#start').insertAdjacentHTML('beforebegin',soloInfo())
   $('#ghostToggle').onclick=()=>{ghostOn=!ghostOn;lobby()}

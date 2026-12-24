@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {itinerary,routes} from './tour.mjs'
 import {ramp,takeoff,jumps,gravel} from './chantier.mjs'
 import {useCourse,center} from './race.mjs'
-import {archContact} from './sand.mjs'
+import {contact} from './sand.mjs'
 test('Le Chantier is available only in single races',()=>{
  assert.deepEqual(itinerary(5,1),[5])
  for(let i=0;i<routes.length;i++)assert.ok(!itinerary(i,5).includes(5))
@@ -21,6 +21,6 @@ test('both blades convert speed into lift and leave a dry bypass',()=>{
 })
 test('the bucket opening has solid sides and a clear middle',()=>{
  useCourse(5)
- assert.equal(archContact(center(38),38,0,6,.01),null)
- assert.equal(archContact(center(38)+1.5,36.87,0,6,.01).vs,0)
+ assert.equal(contact(center(38),38,0,6,.01),null)
+ assert.equal(contact(center(38)+1.5,36.87,0,6,.01).vs,0)
 })

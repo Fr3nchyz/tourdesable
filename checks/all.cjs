@@ -1,6 +1,7 @@
 // Runs the independent browser checks side by side, four at a time.
 const {spawn}=require('node:child_process'),path=require('node:path')
-const queue=[['smoke'],['bank-check'],['audio-check'],['simulate'],['simulate','--solo'],['simulate','--jump'],['simulate','--works'],['simulate','--ghost'],['simulate','--grand']]
+// Longest first, so the last one to finish is not a slow one.
+const queue=[['simulate','--grand'],['simulate'],['smoke'],['baseline'],['bank-check'],['simulate','--solo'],['simulate','--works'],['simulate','--ghost'],['simulate','--jump'],['audio-check']]
 let failed=0
 const run=([name,...args])=>new Promise(done=>{
  const began=Date.now(),child=spawn(process.execPath,[path.join(__dirname,name+'.cjs'),...args],{cwd:path.join(__dirname,'..'),timeout:180000})

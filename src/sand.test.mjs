@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {overCrest,archContact,bankHeight,roll} from './sand.mjs'
+import {overCrest,contact,bankHeight,roll} from './sand.mjs'
 import {center,width,rise} from './race.mjs'
 test('rolling slowly beyond arch picks up speed, flat ground stops',()=>{
  let s=15,v=.08
@@ -37,11 +37,11 @@ test('a strong shot clears the high bank without reversing',()=>{
 })
 test('arch absorbs direct hits from either side and slows a scrape',()=>{
  const x=center(13)+1.3
- assert.equal(archContact(x,11.86,0,6,1/150).vs,0)
- assert.equal(archContact(x,14.1,0,-6,1/150).vs,0)
- const scrape=archContact(x,13,3,4,1/150)
+ assert.equal(contact(x,11.86,0,6,1/150).vs,0)
+ assert.equal(contact(x,14.1,0,-6,1/150).vs,0)
+ const scrape=contact(x,13,3,4,1/150)
  assert.equal(scrape.vx,0);assert.ok(scrape.vs>0&&scrape.vs<2)
- assert.equal(archContact(center(13),13,0,5,1/150),null)
+ assert.equal(contact(center(13),13,0,5,1/150),null)
 })
 test('a marble held by static friction near the high crest settles immediately',()=>{
  const s=1,x=center(s)+width(s)+.67

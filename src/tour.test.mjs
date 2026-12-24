@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {award,itinerary} from './tour.mjs'
 import {useCourse,center,width,wall,loose} from './race.mjs'
-import {surfaceStep,archContact} from './sand.mjs'
+import {surfaceStep,contact} from './sand.mjs'
 
 test('each opening circuit rotates through the five distinct stages',()=>{
  for(let first=0;first<5;first++){
@@ -42,8 +42,8 @@ test('open dune sections and high turn affect the right bank',()=>{
 })
 test('beach shortcut clears the bucket and handle foot',()=>{
  useCourse(2)
- for(const x of [-.5,2.4])assert.ok(archContact(x,24,0,5,.01))
- for(const x of [-2.8,1.5])assert.equal(archContact(x,24,0,5,.01),null)
+ for(const x of [-.5,2.4])assert.ok(contact(x,24,0,5,.01))
+ for(const x of [-2.8,1.5])assert.equal(contact(x,24,0,5,.01),null)
 })
 
 test('the full championship has five distinct finish lines and no route repeats',()=>{
@@ -60,8 +60,8 @@ test('the full championship has five distinct finish lines and no route repeats'
 test('tower hits absorb forward speed and the opposite lane stays clear',()=>{
  useCourse(4)
  const x=center(15)
- assert.equal(archContact(x+1,14,0,6,.01),null)
- assert.equal(archContact(x-1.18,14,0,6,.01).vs,0)
+ assert.equal(contact(x+1,14,0,6,.01),null)
+ assert.equal(contact(x-1.18,14,0,6,.01).vs,0)
 })
 test('the port slows the wet centre and the bucket punishes missed lines',async()=>{
  const {roll}=await import('./sand.mjs')

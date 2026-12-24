@@ -363,7 +363,11 @@ shade.rotation.x=-pi/2;shade.castShadow=false
 let exitMark=null,race=null,blocked=true,runTime=0
 let x=0,s=0,vx=0,vs=0,shots=0,over=false,rolling=false,won=false,drag=null,crossed=false,autoFollow=true
 const msg=$('#msg'),view=$('#view')
-function size(){cam.aspect=innerWidth/innerHeight;cam.fov=cam.aspect<1?77:53;cam.updateProjectionMatrix();ren.setSize(innerWidth,innerHeight);$('#quality').textContent=lite?'Low FX':'High FX'
+// Phone browsers can change the page size without a resize event, and report a
+// zoomed window size. Measure the canvas itself, so the ring and marble agree.
+let wide=0,tall=0
+function size(){wide=canvas.clientWidth||innerWidth;tall=canvas.clientHeight||innerHeight
+ cam.aspect=wide/tall;cam.fov=cam.aspect<1?77:53;cam.updateProjectionMatrix();ren.setSize(wide,tall,false);$('#quality').textContent=lite?'Low FX':'High FX'
  $('#quality').title='Switch shadow quality, sand relief and rendering resolution'
  ground.bumpScale=lite?0:.025
  grains.count=lite?15500:34000
@@ -401,7 +405,7 @@ $('#flick').onclick=()=>mode(false)
 mode(false)
 function target(){
  const p=marble.position.clone().project(cam)
- return [(1+p.x)*innerWidth/2,(1-p.y)*innerHeight/2,1.4*Math.max(39,innerHeight*R/(cam.position.distanceTo(marble.position)*2*Math.tan(cam.fov*pi/360))+14)]
+ return [(1+p.x)*wide/2,(1-p.y)*tall/2,1.4*Math.max(39,tall*R/(cam.position.distanceTo(marble.position)*2*Math.tan(cam.fov*pi/360))+14)]
 }
 function cue(){
  $('#settle').hidden=!canSkipShot()
@@ -547,6 +551,7 @@ function physics(dt){
 }
 let prev=performance.now(),fpsTime=prev,count=0,elapsed=0
 function loop(now){
+ if(canvas.clientWidth!==wide||canvas.clientHeight!==tall)size()
  if(commentUntil&&now>commentUntil){if(msg.textContent.startsWith("Oh là là"))msg.textContent="";commentUntil=0}
  const dt=Math.min(.08,(now-prev)/1000);prev=now;elapsed+=dt
  while(elapsed>1/150){if(rolling)physics(1/150);else walkCrabs(1/150);elapsed-=1/150}
@@ -908,11 +913,11 @@ function prize(overall=false){
 }
 function prizeFrame(now){
  const t=lowMotion?1:clamp((now-ceremony.time)/1250)
- const narrow=innerWidth<=760
+ const narrow=wide<=760
  const distance=narrow?Math.max(6,4.6/cam.aspect):Math.max(6.4,7.8/cam.aspect)
  cam.position.set(.55,2.65,-76+distance+1.2*(1-smooth(t)))
  cam.lookAt(narrow?0:-distance*.29,1.58,-76)
- cam.setViewOffset(innerWidth,innerHeight,0,narrow?innerHeight*.207:0,innerWidth,innerHeight)
+ cam.setViewOffset(wide,tall,0,narrow?tall*.207:0,wide,tall)
  for(const {model,block,px,h} of ceremony.blocks){
   const lift=smooth(t*1.3)
   block.position.y=.14+h*(lift-.5)

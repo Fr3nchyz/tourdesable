@@ -1,3 +1,4 @@
+import {ramp} from './chantier.mjs'
 import {towers,wet,center,width,course,wall,loose,trap} from './race.mjs'
 
 // The crest is a physical location, never a reflecting wall. Gravity
@@ -30,12 +31,13 @@ export function archContact(x,s,vx,vs,dt){
   }
   return null
  }
- const offset=x-center(13)
- if(s<=11.85||s>=14.12||Math.abs(offset)<=1.09)return null
+ const gate=course===5?38:13
+ const offset=x-center(gate)
+ if(s<=gate-1.15||s>=gate+1.12||Math.abs(offset)<=1.09)return null
  const oldS=s-vs*dt
- if(oldS<=11.85||oldS>=14.12)
-  return {x,s:oldS<=11.85?11.849:14.121,vx:vx*.32,vs:0,impact:Math.abs(vs)}
- return {x:center(13)+Math.sign(offset)*1.089,s,vx:0,vs:vs*.42,impact:Math.abs(vx)}
+ if(oldS<=gate-1.15||oldS>=gate+1.12)
+  return {x,s:oldS<=gate-1.15?gate-1.151:gate+1.121,vx:vx*.32,vs:0,impact:Math.abs(vs)}
+ return {x:center(gate)+Math.sign(offset)*1.089,s,vx:0,vs:vs*.42,impact:Math.abs(vx)}
 }
 
 // Resolve gravity before friction so a marble can roll back through zero.
@@ -52,7 +54,8 @@ export function roll(x,s,vx,vs,height,dt){
  const speed=Math.hypot(vx,vs)
  const apron=course===0&&s>13&&s<24
  const express=course===2&&s>20&&s<30&&Math.abs(x-1.49)<.28
- const resistance=(apron ? .22 : express ? .28 : 1.52)+1.26*wet(x,s)+loose(x,s)*(course===2?9:4.5)
+ const blade=course===5&&ramp(x,s)>.02
+ const resistance=(blade ? .6 : apron ? .22 : express ? .28 : 1.52)+1.26*wet(x,s)+loose(x,s)*(course===2?9:4.5)
  const bank=bankHeight(x,s)
  const onBank=Math.min(1,Math.max(0,bank-.09)*3)
  const drag=resistance+speed*(apron ? .53 : .1)+onBank*(.8+speed*.42)

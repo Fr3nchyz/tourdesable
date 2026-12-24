@@ -1,3 +1,5 @@
+import {gravel} from './chantier.mjs'
+const worksBends=[[0,0],[7,1.8],[14,0],[26,0],[35,-3],[41,-3],[50,0],[65,0],[72,4],[80,0]]
 export const FINISH=80
 const coastSections=[[0,'Le départ'],[9,'Le château'],[18,'Les virages'],[34,'La montée'],[48,'La descente'],[59,'Les dunes'],[70,'Le sprint'],[80,'Arrivée']]
 export const section=s=>sections.filter(([d])=>s>=d).at(-1)?.[1]??sections[0][1]
@@ -11,10 +13,11 @@ export const towers=[[15,-1],[20,1],[34,1],[39,-1],[55,1],[60,-1],[70,1]]
 export let course=0,sections=coastSections
 export function useCourse(id){
  course=id
+ if(id===5){sections=[[0,'Le chantier'],[12,'La pelle'],[29,'Le tunnel'],[47,'Le grand saut'],[66,'Le lacet'],[80,'Arrivée']];return}
  sections=[coastSections,[[0,'Les trois bosses'],[14,'Le creux'],[24,'Le col'],[37,'Le grand virage'],[57,'La cuvette'],[70,'Le sprint'],[80,'Arrivée']],[[0,'Les parasols'],[12,'Le seau rouge'],[35,'Le chenal'],[44,'La coquille'],[60,'Les moulins'],[72,'Le sprint'],[80,'Arrivée']],[[0,'Les quais'],[10,'Le chenal'],[29,'Le phare'],[42,'La marée'],[60,'Les bouées'],[80,'Arrivée']],[[0,'Les remparts'],[12,'La tour'],[28,'Le lacet'],[47,'La citadelle'],[64,'La descente'],[80,'Arrivée']]][id]
 }
 export function center(s){
- const bends=course===3?portBends:course===4?fortBends:course===1?duneBends:course===2?plageBends:coastBends
+ const bends=course===5?worksBends:course===3?portBends:course===4?fortBends:course===1?duneBends:course===2?plageBends:coastBends
  for(let i=1;i<bends.length;i++){
   const [a,x]=bends[i-1],[b,y]=bends[i]
   if(s<=b)return x+(y-x)*smooth((s-a)/(b-a))
@@ -25,6 +28,7 @@ const coastRise=s=>.42*smooth(s/5)+1.15*smooth((s-5)/8)-1.18*smooth((s-13.3)/10)
 const coastWidth=s=>2.58+.21*Math.cos(s*.7)-.6*smooth((s-8)/4)+.57*smooth((s-15)/5)+.85*smooth((s-67)/8)
 const hump=(s,a,b,c)=>smooth((s-a)/(b-a))-smooth((s-b)/(c-b))
 export function rise(s){
+ if(course===5)return .58*hump(s,0,7,14)+1.05*hump(s,24,31,36)+.84*hump(s,41,46,52)+.17*smooth((s-67)/10)
  if(course===3)return .65*hump(s,0,10,23)+.85*hump(s,27,38,50)+.17*smooth((s-68)/10)
  if(course===4)return 1.2*smooth(s/12)+1.15*smooth((s-20)/12)+1.25*smooth((s-40)/12)-3.43*smooth((s-62)/13)
  if(course===0)return coastRise(s)
@@ -32,6 +36,7 @@ export function rise(s){
  return .75*hump(s,0,7,16)+1.6*hump(s,31,41,55)+.74*hump(s,56,63,72)+.17*smooth((s-72)/6)
 }
 export function width(s){
+ if(course===5&&s<74)return 3.36-1.36*hump(s,26,38,50)-.46*hump(s,62,69,74)
  if(s>=74)return coastWidth(s)
  if(course===0)return coastWidth(s)-.28*hump(s,18,27,37)-.24*hump(s,45,55,63)
  if(course===3)return 3.4-1.17*hump(s,8,20,28)-1.17*hump(s,36,46,54)
@@ -45,6 +50,7 @@ export function wet(x,s){
  return Math.max(hump(s,10,14,29),hump(s,38,42,54),hump(s,63,66,73))*smooth((1.55-Math.abs(x-center(s)))/.5)
 }
 export function loose(x,s){
+ if(course===5)return gravel(x,s)
  if(course===2&&s>19&&s<31&&x>.22){
   const edge=Math.abs(x-1.49)
   return smooth((x-.22)/.25)*smooth((edge-.28)/.16)*smooth((s-19)/2)*smooth((31-s)/2)

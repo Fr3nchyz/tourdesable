@@ -1,3 +1,4 @@
+import {jumps,ramp,takeoff} from './chantier.mjs'
 import {records,medal,targets,tourKey,ghostPoint} from './records.mjs'
 import {coast} from './coast.mjs'
 import {flickPower,overCrest,archContact,roll,bankHeight,surfaceStep} from './sand.mjs'
@@ -57,7 +58,7 @@ function height(x,s){
  const d=x-center(s),u=abs(d),w=width(s),t=u-w
  const rough=sin(x*7+s*5)*.052+sin(x*17-s*11+sin(s*6)*2)*.027+cos(s*22+x*19+sin(x*7+s*4)*3)*.018
  const bank=smooth((t+.48+.09*sin(s*2+d))/1.22)*(1-smooth((t-1.1)/3))
- const floor=rise(s)-bunker(x,s)*(1-smooth((t-1)/6))+.12*(Math.min(u/w,1)**2)+bank*wall(x,s)*(1+.065*sin(s*1.4)+rough*.32)+rough*.022-.6*smooth((t-2)/4)
+ const floor=rise(s)+(course===5?ramp(x,s):0)-bunker(x,s)*(1-smooth((t-1)/6))+.12*(Math.min(u/w,1)**2)+bank*wall(x,s)*(1+.065*sin(s*1.4)+rough*.32)+rough*.022-.6*smooth((t-2)/4)
  // Blend the outer shoulders down to a fixed irregular shoreline.
  const shore=8.55+1.15*sin(.41*s+Math.sign(d))+.64*sin(.89*s-.29*d)+.17*cos(s*2.2+x)
  const beach=smooth((u-4.9)/2.25)
@@ -203,6 +204,7 @@ for(let d=19;d<83;d+=3.6){
  mesh(new T.CircleGeometry(.28,3),k>0?red:gold,x+.14,y+1.03,-d,props)
 }
  sign('ARRIVÉE   •   '+routes[course].name.toUpperCase(),0,3.82,-80,7.2,props)
+ if(course===5)worksite(props)
  if(course===3)harbour(props)
  if(course===4)fortress(props)
  if(course===2)beachToys(props)
@@ -312,7 +314,7 @@ function rake(){
   const d=k<0?-1.36+.22*sin(t*1.3):1.09+.32*cos(t*.83)
   carve(center(t)+d,t,.24,.036+.009*sin(3*t))
  }
- if(course===2||course===3)for(let i=0;i<pos.count;i++){
+ if(course===2||course===3||course===5)for(let i=0;i<pos.count;i++){
   const x=pos.getX(i),d=-pos.getZ(i),v=wet(x,d),l=loose(x,d)
   if(v)tint.setXYZ(i,1-.67*v,1-.36*v,1+.06*v)
   if(l){
@@ -371,7 +373,8 @@ function size(){cam.aspect=innerWidth/innerHeight;cam.fov=cam.aspect<1?77:53;cam
  ren.setPixelRatio(lite?.8:Math.min(devicePixelRatio,1.65))}
 onresize=size;size()
 const spots=[0,1,2].map(i=>scene.getObjectByName('caustic'+i))
-function updateBall(){for(const o of spots)o.position.set(x+.31,height(x+.31,s-.17)+.013,-s+.17);marble.position.set(x,height(x,s)+R-.043,-s);shade.position.set(x,height(x,s)+.017,-s)}
+let flight=null,tunnel=null
+function updateBall(){for(const o of spots)o.position.set(x+.31,height(x+.31,s-.17)+.013,-s+.17);marble.position.set(x,(flight?.y??height(x,s))+R-.043,-s);shade.position.set(x,height(x,s)+.017,-s)}
 function frame(force=false,follow=.085){
  const distance=cam.aspect<1?5.6:3.26
  let turn=Math.atan2(center(s+4)-center(s),4)
@@ -447,7 +450,7 @@ canvas.onpointerup=e=>{
  vx=(dx*right.x+dy*right.z)*speed/len;vs=(dy*right.x-dx*right.z)*speed/len
  audio.impact("flick",.4+speed/14);runTime=stillTime=0;grooves.launch();crossed=false;rolling=true;autoFollow=true;view.textContent=over?'Marble view':'Overhead';shots++
 }
-const rollingSurface=(x,s)=>rise(s)+bankHeight(x,s)-bunker(x,s)
+const rollingSurface=(x,s)=>rise(s)+bankHeight(x,s)-bunker(x,s)+(course===5?ramp(x,s):0)
 let stillTime=0
 function physics(dt){
  recordTick()
@@ -466,17 +469,32 @@ function physics(dt){
   }
   return
  }
- const motion=roll(x,s,vx,vs,rollingSurface,dt)
+ let motion={rest:false},step=dt
+ if(flight){
+  x+=vx*dt;s+=vs*dt
+  flight.vy-=7*dt;flight.y+=flight.vy*dt
+  if(flight.y<=height(x,s)){
+   flight=null;vx*=.97;vs*=.97
+   audio.impact('bank',.64);print(speed)
+  }
+ }else{
+ motion=roll(x,s,vx,vs,rollingSurface,dt)
  vx=motion.vx;vs=motion.vs
  const turn=grooves.angle(x,s,vx,vs,dt)
  const lateral=vx*cos(turn)+vs*sin(turn)
  vs=vs*cos(turn)-vx*sin(turn)
  vx=lateral
- const step=dt*surfaceStep(height,x,s,vx*dt,vs*dt)
- x+=vx*step;s+=vs*step;print(speed);if(s>=FINISH)crossed=true
+ step=dt*surfaceStep(height,x,s,vx*dt,vs*dt)
+ x+=vx*step;s+=vs*step
+ const launch=course===5&&takeoff(x,oldS,s,vx,vs)
+ if(launch){
+  flight={y:height(x,s),vy:launch.vy};vx=launch.vx;vs=launch.vs
+ }else if(course!==5||!ramp(x,s))print(speed)
+ }
+ if(s>=FINISH)crossed=true
  marble.rotateOnWorldAxis(new V(-vs,0,-vx).normalize(),speed*dt/R)
  for(const r of riders){
-  if(!r.p.visible)continue
+  if(!r.p.visible||(flight&&flight.y>height(r.x,r.s)+1.05))continue
   let a=x-r.x,b=s-r.s,d=hypot(a,b)||.001
   if(d<.625){a/=d;b/=d;x=r.x+a*.625;s=r.s+b*.625;let impulse=1.43*Math.min(0,vx*a+vs*b);vx-=impulse*a;vs-=impulse*b;if(impulse>.22){
    audio.impact("rider",impulse/6)
@@ -493,6 +511,7 @@ function physics(dt){
   if(contact.impact>.3)audio.impact('bank',contact.impact/4)
   x=contact.x;s=contact.s;vx=contact.vx;vs=contact.vs
  }
+ if(flight)return
  const outside=overCrest(x,s)||s< -1.5
  if(outside&&!crossed&&s>=0){
   exitMark={x,s,left:Math.min(.35,1.4/Math.max(.1,speed))}
@@ -532,6 +551,7 @@ function loop(now){
  castle.visible=trim.visible=course===0&&!cutaway
  feet.visible=course===0&&cutaway
  for(const wheel of spinners)wheel.rotation.z+=dt*(s>=72?5:1.1)
+ if(tunnel)tunnel.visible=!(s>36.2&&s<44&&cam.position.z>-40&&cam.position.y<5)
  if(bucket)bucket.visible=!(s>22.2&&s<30&&cam.position.z>-25.6&&cam.position.y<5)
  tide.uniforms.time.value=now*.00075;bg.position.copy(cam.position)
  drawGhost();ren.render(scene,cam);cue()
@@ -554,11 +574,14 @@ ghost.add(glowBall)
 const halo=new T.Mesh(new T.TorusGeometry(.37,.025,8,40),new T.MeshBasicMaterial({color:0xbfffff,transparent:true,opacity:.9,depthWrite:false}))
 ghost.add(halo)
 ghost.visible=false
-let replay=null,paths=[],ticks=0,ghostOn=true,stageResult=''
+let replay=null,heights=[],paths=[],ticks=0,ghostOn=true,stageResult=''
 const pair=(x,s)=>[Math.round(100*x),Math.round(100*s)]
 function recordTick(){
  if(countPlayers!==1)return
- if(ticks++%6===0)paths[race.round-1].push(...pair(x,s))
+ if(ticks++%6===0){
+  paths[race.round-1].push(...pair(x,s))
+  if(course===5)(heights[race.round-1]??=[]).push(Math.round(100*(flight?flight.y-height(x,s):0)))
+ }
 }
 function drawGhost(){
  ghost.visible=false
@@ -567,7 +590,9 @@ function drawGhost(){
  if(!at)return
  const [gx,gs]=at
  ghost.visible=hypot(x-gx,s-gs)>.28
- ghost.position.set(gx,height(gx,gs)+R,-gs)
+ const lift=replay.heights?.[race.round-1],i=Math.floor(ticks/6)
+ const air=((lift?.[i]||0)*(6-ticks%6)+(lift?.[i+1]||0)*(ticks%6))/600
+ ghost.position.set(gx,height(gx,gs)+R+air,-gs)
  halo.quaternion.copy(cam.quaternion)
  const gap=s-gs
  const label='Ghost · '+replay.score+' strokes  /  '+(abs(gap)<.05?'Level':abs(gap).toFixed(1)+' cm '+(gap>0?'ahead':'behind'))
@@ -585,7 +610,7 @@ function soloInfo(){
  (saved?'':'Finish a circuit to unlock its ghost.')+(!book.persistent?'<br>Records last for this session only.':'')+'</div>'
 }
 function saveStage(p){
- const improved=book.save(course,{score:race.round,paths})
+ const improved=book.save(course,{score:race.round,paths,heights})
  const best=book.read(course).score
  stageResult='<div class="record"><b>'+medal(course,race.round)+' · '+race.round+' strokes</b><br>'+p.shots+' flicks · '+(race.round-p.shots)+' penalty strokes<br>'+
  (improved?'New personal best':'Personal best · '+best)+(book.persistent?'':' · Session only')+'</div>'
@@ -617,16 +642,16 @@ function choose(){
  marble.visible=shade.visible=true
  const grand=length>1
  schedule=itinerary(first,length)
- const profiles=['0,22 16,13 28,19 44,15 58,4 73,22 91,22','0,22 7,15 13,22 21,12 28,22 40,8 47,22 57,3 72,21 81,14 91,22','0,22 9,13 21,22 34,22 46,8 60,22 71,16 91,22','0,22 11,16 26,22 43,14 56,22 91,21','0,22 14,15 23,15 36,9 46,9 59,2 69,2 87,22 91,22']
+ const profiles=['0,22 16,13 28,19 44,15 58,4 73,22 91,22','0,22 7,15 13,22 21,12 28,22 40,8 47,22 57,3 72,21 81,14 91,22','0,22 9,13 21,22 34,22 46,8 60,22 71,16 91,22','0,22 11,16 26,22 43,14 56,22 91,21','0,22 14,15 23,15 36,9 46,9 59,2 69,2 87,22 91,22','0,22 16,22 20,10 21,22 35,16 44,22 60,22 64,7 65,22 91,22']
  show('<small>Bretagne &nbsp; / &nbsp; Family edition</small><h1>Tour de Sable</h1>'+
  '<div id="formats"><button id="single" aria-pressed="'+!grand+'">Single race</button><button id="tour" aria-pressed="'+grand+'">Grand Prix</button></div>'+
  (grand?'<div id="lengths">'+[3,4,5].map(n=>'<button data-length="'+n+'" aria-pressed="'+(length===n)+'">'+n+' stages</button>').join('')+'</div>':'')+
  '<small>'+(grand?'Choose the opening stage':'Choose a circuit')+'</small>'+
- routes.map(({name,hint},i)=>'<button class="route" data-route="'+i+'" aria-pressed="'+(first===i)+'"><b>'+name+'</b><svg viewBox="0 0 94 26"><polyline fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" points="'+profiles[i]+'"/></svg><span>'+hint+'</span></button>').join('')+
+ routes.filter(r=>!grand||!r.extra).map(({name,hint,extra},i)=>(extra?'<small>Les Fantaisies</small>':'')+'<button class="route" data-route="'+i+'" aria-pressed="'+(first===i)+'"><b>'+name+'</b><svg viewBox="0 0 94 26"><polyline fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" points="'+profiles[i]+'"/></svg><span>'+hint+'</span></button>').join('')+
  (grand?'<p>'+schedule.map(i=>routes[i].name).join(' → ')+'</p>':'')+
  '<button class="primary" id="continue">Choose riders →</button>')
  $('#single').onclick=()=>{length=1;choose()}
- $('#tour').onclick=()=>{length=length===1?3:length;choose()}
+ $('#tour').onclick=()=>{if(routes[first].extra)first=0;length=length===1?3:length;choose()}
  panel.querySelectorAll('[data-length]').forEach(b=>b.onclick=()=>{length=+b.dataset.length;choose()})
  panel.querySelectorAll('[data-route]').forEach(b=>b.onclick=()=>{first=+b.dataset.route;choose()})
  $('#continue').onclick=lobby
@@ -640,6 +665,7 @@ function lobby(){
  roster.slice(0,countPlayers).map((p,i)=>'<div class="row">'+dot(p)+'<input aria-label="Rider '+(i+1)+'" maxlength="16" value="'+esc(p.name)+'"><select aria-label="Jersey '+(i+1)+'">'+kits.map(([name],k)=>'<option value="'+k+'" '+(k===p.kit?'selected':'')+'>'+name+'</option>').join('')+'</select></div>').join('')+
  '<p>'+(countPlayers===1?'Reach the line in the fewest strokes. Recovering at the edge adds one penalty stroke.':'Flick once per turn. When someone crosses the line, finish the round. The furthest rider wins.')+'</p><button class="primary" id="start">'+(length>1?'Start Grand Prix':'Start race')+' →</button><button class="quiet" id="courses">Change circuit or format</button>')
  $('#courses').onclick=choose
+ if(first===5)$('#start').insertAdjacentHTML('beforebegin','<p>Flick straight up a shovel to fly over the orange sand, or follow the clear lane beside it.</p>')
  if(countPlayers===1){
   $('#start').insertAdjacentHTML('beforebegin',soloInfo())
   $('#ghostToggle').onclick=()=>{ghostOn=!ghostOn;lobby()}
@@ -658,14 +684,14 @@ function newEvent(intro){
 }
 function start(intro=false){
  loadCourse(schedule[stageIndex]);jerseys()
- paths=[];ticks=0
+ paths=[];heights=[];ticks=0
  replay=countPlayers===1&&ghostOn?book.read(course):null
  $('#gap').textContent=''
  clearPrize()
  race=createRace(roster.slice(0,countPlayers).map(p=>({...p,name:p.name.trim()||kits[p.kit][0]})))
  for(let i=0;i<stageIndex%countPlayers;i++)race.players.push(race.players.shift())
  race.players.forEach((p,i)=>p.x=(i-(countPlayers-1)/2)*.84)
- rake();exitMark=null;placing=null;grainsFlying=[];won=false;rolling=false;vx=vs=0;if(intro===true)flyover();else begin()
+ flight=null; rake();exitMark=null;placing=null;grainsFlying=[];won=false;rolling=false;vx=vs=0;if(intro===true)flyover();else begin()
 }
 function place(current){
  for(const r of riders)r.p.visible=false
@@ -974,5 +1000,58 @@ function fortress(props){
   }
   rod(cream,[x,y+1,-d],[x,y+2.46,-d],.035,props)
   mesh(new T.CircleGeometry(.35,3),k>0?red:gold,x+.18,y+2.26,-d,props)
+ }
+}
+
+function worksite(props){
+ const plastic=color=>mat(color,{side:T.DoubleSide,roughness:.28})
+ const aqua=plastic(0x02acbc),orange=plastic(0xff571a),lemon=plastic(0xffdc23)
+ for(const {lip,lane,span} of jumps){
+  const paint=lane>0?aqua:orange
+  // The blade follows the same curved surface used by the rolling solver.
+  surface(42,46,(u,v)=>{
+   const d=lip-3+3*v,x=lane+(u-.5)*(1.8+.34*sin(pi*v))
+   return [x,height(x,d)+.022,-d]
+  },paint,props)
+  for(const side of [-1,1]){
+   const points=[]
+   for(let i=0;i<=20;i++){
+    const v=i/20,d=lip-3+3*v,x=lane+side*(.89+.17*sin(pi*v))
+    points.push(new V(x,height(x,d)+.05,-d))
+   }
+   mesh(new T.TubeGeometry(new T.CatmullRomCurve3(points),20,.058,8,false),paint,0,0,0,props)
+   for(const n of [1,1.8]){
+    surface(10,2,(u,v)=>{
+     const x=lane+side*.47*u,d=lip-n-.33*u+.18*v
+     return [x,height(x,d)+.048,-d]
+    },lemon,props)
+   }
+  }
+  // D-shaped shovel grip buried at the far end of the excavation.
+  const x=lane*4.24,d=lip+span,y=height(x,d)
+  rod(paint,[x,y-.35,-d],[x,y+1.45,-d],.14,props)
+  for(const k of [-1,1])rod(paint,[x,y+1.38,-d],[x+k*.52,y+2.1,-d],.105,props)
+  rod(lemon,[x-.59,y+2.1,-d],[x+.59,y+2.1,-d],.14,props)
+  for(let i=0;i<3;i++){
+   const s=lip-2+i*2.3,c=lane*(width(s)+.45),h=height(c,s)
+   cyl(orange,c,h+.29,-s,.06,.28,.75,12,props)
+   cyl(cream,c,h+.36,-s,.135,.18,.14,12,props)
+  }
+ }
+ tunnel=new T.Group();props.add(tunnel)
+ const cx=center(38)
+ for(const k of [-1,1]){
+  mesh(new T.BoxGeometry(1,.36,1.82),aqua,cx+k*1.88,.14,-38,props)
+  mesh(new T.BoxGeometry(1,1.3,1.82),aqua,cx+k*1.88,.92,-38,tunnel)
+ }
+ for(const [z,r,m,len] of [[-38,2.38,aqua,1.82],[-37.1,2.47,lemon,.16],[-38.9,2.47,lemon,.16]]){
+  mesh(new T.CylinderGeometry(r,r,len,48,1,true,-pi/2,pi),m,cx,1.48,z,tunnel).rotation.x=-pi/2
+  mesh(new T.RingGeometry(1.38,r,48,1,0,pi),m,cx,1.48,z+len/2,tunnel)
+ }
+ for(const d of [5,26,43,66,73]){
+  const x=center(d)+(d%2?1:-1)*(width(d)+.94),y=height(x,d)
+  cyl(orange,x,y+.53,-d,.83,.64,1.5,24,props)
+  cyl(lemon,x,y+1.27,-d,.89,.89,.12,24,props)
+  mesh(new T.TorusGeometry(.82,.055,10,32,pi),aqua,x,y+1.26,-d,props)
  }
 }

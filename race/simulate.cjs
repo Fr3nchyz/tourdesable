@@ -1,6 +1,21 @@
 require('node:fs').mkdirSync('captures',{recursive:true})
 const es=require('esbuild'),fs=require('fs'),{chromium}=require('playwright')
 const harness=`
+window.tryJump=([index,speed,wide])=>{
+ countPlayers=1;first=5;length=1;newEvent(false)
+ const {lip,lane}=jumps[index]
+ active().x=wide?-lane:lane;active().s=lip-3;begin()
+ vx=0;vs=speed;runTime=0;grooves.launch();rolling=true
+ let lift=0,landing=0
+ for(let i=0;rolling&&i<2550;i++){
+  const before=flight
+  physics(1/150)
+  if(flight)lift=Math.max(lift,flight.y-height(x,s))
+  if(before&&!flight)landing=s-lip
+ }
+ if(rolling)throw Error('unresolved jump')
+ return {lift,landing,travel:s-lip+3}
+}
 window.shortShot=()=>{vx=0;vs=3.4;runTime=0;grooves.launch();rolling=true;skipShot()}
 window.soloTest=id=>{countPlayers=1;first=id;length=1;newEvent(false);return window.raceStage(1)}
 window.atStage=([id,d])=>{countPlayers=2;first=id;length=1;newEvent(false);race.players[0].s=d;race.players[0].x=center(d);begin()}
@@ -35,6 +50,17 @@ const js=es.buildSync({stdin:{contents:fs.readFileSync('scene.js','utf8')+harnes
  page.on('pageerror',e=>{throw e});page.on('console',m=>{if(m.type()==='log')console.log(m.text())})
  await page.goto('file://'+process.cwd()+'/template.html')
  await page.addScriptTag({content:js})
+ if(process.argv.includes('--jump')){
+  await page.click('[data-route="5"]')
+  await page.screenshot({path:'captures/works-menu.png'})
+  await page.click('#tour')
+  if(await page.locator('[data-route="5"]').count())throw Error('extra entered Tour')
+  for(const id of [0,1])for(const [speed,wide] of [[6,false],[8,false],[8,true]]){
+   const r=await page.evaluate(args=>window.tryJump(args),[id,speed,wide])
+   console.log(id,speed,wide,r)
+  }
+  return
+ }
  if(process.argv.includes('--ghost')){
   const assert=require('node:assert/strict')
   const result=await page.evaluate(()=>window.soloTest(0))
@@ -51,7 +77,8 @@ const js=es.buildSync({stdin:{contents:fs.readFileSync('scene.js','utf8')+harnes
   console.log(await page.innerText('#gap'))
   return
  }
- if(process.argv.includes("--solo")){for(let id=0;id<5;id++) console.log(await page.evaluate(id=>window.soloTest(id),id));return}
+ if(process.argv.includes("--works")){for(const d of [12,32,50]){await page.evaluate(d=>window.atStage([5,d]),d);await page.waitForTimeout(600);await page.screenshot({path:"captures/works"+d+".png"})} console.log(await page.evaluate(()=>window.soloTest(5)));return}
+ if(process.argv.includes("--solo")){for(let id=0;id<6;id++) console.log(await page.evaluate(id=>window.soloTest(id),id));return}
  if(process.argv.includes("--grand")){await require('./grand.cjs')(page);return}
  for(const d of [10,11.9,13,14,16,25,39,49,74]){
   await page.evaluate(d=>window.atStage([0,d]),d)

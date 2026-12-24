@@ -1,4 +1,4 @@
-export const targets=[[9,12,16],[10,13,17],[11,15,20],[10,13,17],[14,19,25]]
+export const targets=[[9,12,16],[10,13,17],[11,15,20],[10,13,17],[14,19,25],[10,14,19]]
 export function medal(id,n){
  return ['Gold','Silver','Bronze'][targets[id].findIndex(limit=>n<=limit)]||'Unranked'
 }
